@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, writeFileSync, realpathSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, writeFileSync, realpathSync, readdirSync, mkdirSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -239,9 +239,9 @@ test("remove: deleteBranch false keeps branches; a folder that cannot go is repo
   assert.equal(r1.status, 0, r1.stderr);
   assert.ok(!existsSync(join(root, "repo-x")));
   assert.match(git("branch"), /\bx\b/);
-  // An immutable file: rm fails even after chmod.
+  // An immutable folder: it cannot be moved to the trash, and rm in place fails even after chmod.
   writeFileSync(join(root, "repo-stuck", "locked"), "x");
-  execFileSync("chflags", ["uchg", join(root, "repo-stuck", "locked")]);
+  execFileSync("chflags", ["uchg", join(root, "repo-stuck")]);
   try {
     const r2 = runPlan(removePlan([{ path: join(root, "repo-stuck"), name: "repo-stuck", branch: "stuck" }], main));
     assert.match(r2.stderr, /✗ repo-stuck/);
@@ -249,8 +249,59 @@ test("remove: deleteBranch false keeps branches; a folder that cannot go is repo
     assert.equal(reports(r2.stdout).at(-1)[0], "blocked");
     assert.match(git("branch"), /\bstuck\b/);
   } finally {
-    execFileSync("chflags", ["nouchg", join(root, "repo-stuck", "locked")]);
+    execFileSync("chflags", ["nouchg", join(root, "repo-stuck")]);
   }
+});
+
+// The reaper runs detached: wait for it to empty the trash.
+const trashLeft = (trash) => (existsSync(trash) ? readdirSync(trash).filter((f) => f.startsWith("wt-")) : []);
+async function waitTrashEmpty(trash, ms = 20000) {
+  const end = Date.now() + ms;
+  // Done when nothing is left and the reaper has let go of its lock.
+  while ((trashLeft(trash).length || existsSync(join(trash, ".reaper"))) && Date.now() < end) await new Promise((r) => setTimeout(r, 100));
+  return trashLeft(trash);
+}
+
+test("remove: moves checkouts to the trash at once; the reaper deletes them in the background", async () => {
+  const { removePlan, TRASH } = await import("../remover.js");
+  const { root, main } = sandbox();
+  const git = (...a) => execFileSync("git", ["-C", main, ...a], { encoding: "utf8" });
+  const items = ["p", "q"].map((b) => {
+    git("worktree", "add", "-q", "-b", b, join(root, `repo-${b}`));
+    return { path: join(root, `repo-${b}`), name: `repo-${b}`, branch: b };
+  });
+  // A read-only folder (like a module cache): rm needs the chmod fallback.
+  mkdirSync(join(root, "repo-p", "cache", "deep"), { recursive: true });
+  writeFileSync(join(root, "repo-p", "cache", "deep", "f"), "x");
+  chmodSync(join(root, "repo-p", "cache"), 0o555);
+  const plan = removePlan(items, main);
+  assert.match(plan.argv[2], /start_reaper '[^']+\/\.worktree-trash'/);
+  const r = runPlan(plan);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(items.every((c) => !existsSync(c.path)));
+  assert.doesNotMatch(git("worktree", "list"), /repo-p|repo-q/);
+  assert.deepEqual(git("branch", "--format=%(refname:short)").trim().split("\n"), ["main"]);
+  assert.match(r.stdout, /comes back in the background/);
+  const trash = join(root, TRASH);
+  assert.ok(existsSync(join(trash, ".metadata_never_index")));
+  assert.deepEqual(await waitTrashEmpty(trash), []);
+  assert.match(readFileSync(join(trash, ".reaper.log"), "utf8"), /empty/);
+});
+
+test("reaper: a live reaper's lock makes another exit; a dead one's lock is taken over", async () => {
+  const { REAPER } = await import("../remover.js");
+  const trash = realpathSync(mkdtempSync(join(tmpdir(), "repo-worktree-trash-")));
+  mkdirSync(join(trash, "wt-a.1.0", "x"), { recursive: true });
+  mkdirSync(join(trash, ".reaper"));
+  const reap = () => spawnSync("/bin/sh", ["-c", REAPER, "reaper", trash], { encoding: "utf8" });
+  writeFileSync(join(trash, ".reaper", "pid"), String(process.pid));
+  assert.equal(reap().status, 0);
+  assert.deepEqual(trashLeft(trash), ["wt-a.1.0"]);
+  const dead = spawnSync("/bin/sh", ["-c", "echo $$"], { encoding: "utf8" }).stdout.trim();
+  writeFileSync(join(trash, ".reaper", "pid"), dead);
+  assert.equal(reap().status, 0);
+  assert.deepEqual(trashLeft(trash), []);
+  assert.ok(!existsSync(join(trash, ".reaper")));
 });
 
 test("remove: by default it stops and removes the checkout's containers, and only those", async () => {
