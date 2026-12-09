@@ -1,0 +1,13 @@
+name: deny-words
+on: [push, pull_request]
+jobs:
+  deny-words:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No denied words in tracked files
+        env:
+          DENY_WORDS: ${{ secrets.DENY_WORDS }}
+        run: |
+          if [ -z "$DENY_WORDS" ]; then echo "::warning::DENY_WORDS secret is empty; check skipped"; exit 0; fi
+          bash scripts/deny-words.sh

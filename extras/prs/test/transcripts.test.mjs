@@ -37,7 +37,7 @@ test("scanSession: created PRs, pr-link, pushes, worktrees and who made them", a
   ]);
   assert.equal(r.created.find((c) => c.n === 105).url, "https://github.com/acme/app/pull/105", "the last PR URL of the text");
   assert.equal(r.created.find((c) => c.n === 106).cwd, "/work/app/.claude/worktrees/wf_123-abc-2");
-  // "edited" and "ready" are not creations.
+  // "edited" and "ready" do not make a PR.
   assert.equal(r.created.filter((c) => c.n === 101).length, 1);
   assert.equal(r.created.find((c) => c.n === 101).url, "https://github.com/acme/app/pull/101");
   assert.equal(r.created.find((c) => c.n === 102).cwd, "/work/app/.claude/worktrees/agent-aaa111");

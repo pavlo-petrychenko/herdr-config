@@ -1,4 +1,4 @@
-// Worktree creation strategies. A strategy is a plain object:
+// Strategies that make a worktree. A strategy is a plain object:
 //
 //   id        its name in repo-worktree.json ("strategy": "<id>")
 //   validate  (options) => string[]      problems with a repo's entry ([] = fine)

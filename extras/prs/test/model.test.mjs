@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkList, checkResult, checksOf, countChecks, latestRuns, linkRows, mergeBy, reviveRow, summarize, toRow, withinCreation } from "../lib/model.mjs";
+import { checkList, checkResult, checksOf, countChecks, latestRuns, linkRows, mergeBy, reviveRow, summarize, toRow, nearCreatedAt } from "../lib/model.mjs";
 import { readFixture } from "./helpers.mjs";
 
 const REPO = "o/r";
@@ -160,19 +160,19 @@ test("checkList: latest run per check, skipped dropped, sorted fail, pending, pa
   assert.equal(checkResult({ status: "COMPLETED", conclusion: "NEUTRAL" }), "skip");
 });
 
-test("withinCreation: a record counts when it is within [createdAt - 2 min, createdAt + 30 min]", () => {
+test("nearCreatedAt: a record counts when it is within [createdAt - 2 min, createdAt + 30 min]", () => {
   const made = "2026-11-01T10:00:00Z";
   const at = (s) => [new Date(Date.parse(made) + s * 1000).toISOString()];
-  assert.equal(withinCreation(made, at(1)), true, "a second after");
-  assert.equal(withinCreation(made, at(-120)), true, "2 min before: the PR was made by a later API call than the record's clock");
-  assert.equal(withinCreation(made, at(-121)), false);
-  assert.equal(withinCreation(made, at(30 * 60)), true, "30 min after: a push hook or a slow command");
-  assert.equal(withinCreation(made, at(30 * 60 + 1)), false);
-  assert.equal(withinCreation(made, at(30 * 24 * 3600)), false, "a month after: an old PR printed by a tool result");
-  assert.equal(withinCreation(made, [...at(30 * 24 * 3600), ...at(5)]), true, "one fitting time is enough");
-  assert.equal(withinCreation(made, []), true, "no time to compare: no evidence against");
-  assert.equal(withinCreation(made, undefined), true);
-  assert.equal(withinCreation(made, ["not a time"]), true);
-  assert.equal(withinCreation(null, at(5)), true, "createdAt unknown");
-  assert.equal(withinCreation("garbage", at(5)), true);
+  assert.equal(nearCreatedAt(made, at(1)), true, "a second after");
+  assert.equal(nearCreatedAt(made, at(-120)), true, "2 min before: the PR was made by a later API call than the record's clock");
+  assert.equal(nearCreatedAt(made, at(-121)), false);
+  assert.equal(nearCreatedAt(made, at(30 * 60)), true, "30 min after: a push hook or a slow command");
+  assert.equal(nearCreatedAt(made, at(30 * 60 + 1)), false);
+  assert.equal(nearCreatedAt(made, at(30 * 24 * 3600)), false, "a month after: an old PR printed by a tool result");
+  assert.equal(nearCreatedAt(made, [...at(30 * 24 * 3600), ...at(5)]), true, "one fitting time is enough");
+  assert.equal(nearCreatedAt(made, []), true, "no time to compare: no evidence against");
+  assert.equal(nearCreatedAt(made, undefined), true);
+  assert.equal(nearCreatedAt(made, ["not a time"]), true);
+  assert.equal(nearCreatedAt(null, at(5)), true, "createdAt unknown");
+  assert.equal(nearCreatedAt("garbage", at(5)), true);
 });

@@ -262,7 +262,7 @@ export const CREATED_AFTER_MS = 30 * 60 * 1000;
  * transcripts), and those come long after the PR exists. No time to compare (no createdAt, no timestamps) is
  * no evidence against: the record stands.
  */
-export function withinCreation(createdAt, ts) {
+export function nearCreatedAt(createdAt, ts) {
   const c = Date.parse(createdAt ?? "");
   const times = (ts ?? []).map((t) => Date.parse(t)).filter(Number.isFinite);
   if (!Number.isFinite(c) || !times.length) return true;

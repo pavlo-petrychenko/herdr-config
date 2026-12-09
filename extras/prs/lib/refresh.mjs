@@ -14,7 +14,7 @@ import { findSessions } from "./sessions.mjs";
 import { scanSession } from "./transcripts.mjs";
 import { DEFAULT_BRANCHES, isPlaceholderBranch, makeGit } from "./git.mjs";
 import { MAX_ALIASES, fetchPrs, fetchStackEntries, searchQueries } from "./github.mjs";
-import { linkRows, mergeBy, reviveRow, summarize, toRow, withinCreation } from "./model.mjs";
+import { linkRows, mergeBy, reviveRow, summarize, toRow, nearCreatedAt } from "./model.mjs";
 
 const MAX_STACK_EXTRA = 40; // PRs added to complete stacks and base chains, per repo
 const MAX_ERRORS = 30;
@@ -216,7 +216,7 @@ async function refreshNow(opts) {
   for (const row of rows) {
     const key = prKey(row.repo, row.number);
     const all = claims.get(key) ?? [];
-    const real = all.filter((c) => withinCreation(row.createdAt, c.ts));
+    const real = all.filter((c) => nearCreatedAt(row.createdAt, c.ts));
     const realSessions = new Set(real.map((c) => c.session));
     for (const c of all) if (!realSessions.has(c.session)) rejectedNow.add(claimKey(c.session, row.repo, row.number));
     const created = real.filter((c) => c.kind === "created").map((c) => c.by);

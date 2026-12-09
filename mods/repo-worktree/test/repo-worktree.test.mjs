@@ -76,20 +76,20 @@ test("command: validation catches bad placeholders, defaults and options", () =>
   assert.match(command.validate({ ...base, path: "{name:upper}" })[0], /unknown filter/);
 });
 
-test("website config: valid, matched by ~ path, one name field builds the make command", () => {
+test("example config: valid, matched by ~ path, one name field builds the make command", () => {
   const text = readFileSync(join(here, "..", "..", "..", "repo-worktree.json"), "utf8");
-  const entry = entryFor(parseConfig(text, "~"), "~/Desktop/project/website");
+  const entry = entryFor(parseConfig(text, "/Users/me"), "/Users/me/code/acme");
   assert.equal(entry.errors, undefined, String(entry.errors));
   assert.equal(entry.strategy, "command");
   assert.deepEqual(command.fields(entry.options).map((f) => f.name), ["name"]);
-  const ctx = { "repo.main": "~/Desktop/project/website", "repo.parent": "~/Desktop/project", "repo.name": "website", "repo.top": "~/Desktop/project/website", home: "~" };
+  const ctx = { "repo.main": "/Users/me/code/acme", "repo.parent": "/Users/me/code", "repo.name": "acme", "repo.top": "/Users/me/code/acme", home: "/Users/me" };
   const plan = command.plan(entry.options, { name: "ABC-1_Fix/it" }, ctx);
   assert.equal(plan.kind, "space");
   assert.equal(plan.background, true);
-  assert.equal(plan.space, "website-ABC-1_Fix-it");
-  assert.equal(plan.folder, "~/Desktop/project/website");
-  assert.equal(plan.path, "~/Desktop/project/website-ABC-1_Fix-it");
-  assert.match(plan.argv[2], /make worktree branch='ABC-1_Fix\/it' folder='ABC-1_Fix-it' services='frontend [^']+' base=master/);
+  assert.equal(plan.space, "acme-ABC-1_Fix-it");
+  assert.equal(plan.folder, "/Users/me/code/acme");
+  assert.equal(plan.path, "/Users/me/code/acme-ABC-1_Fix-it");
+  assert.match(plan.argv[2], /make worktree branch='ABC-1_Fix\/it' folder='ABC-1_Fix-it' base=main/);
   assert.match(plan.argv[2], /'claude'/);
   assert.match(command.plan(entry.options, { name: " " }, ctx).error, /Type a name/);
 });

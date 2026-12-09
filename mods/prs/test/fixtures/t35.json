@@ -11,7 +11,7 @@
  "sessions": [
   {
    "sessionId": "93c07d9d-5fb6-468c-8e0f-ec4869389c1e",
-   "transcriptPath": "~/.claude/projects/-Users-me-src-shop-feature/93c07d9d-5fb6-468c-8e0f-ec4869389c1e.jsonl",
+   "transcriptPath": "/Users/me/.claude/projects/-Users-me-src-shop-feature/93c07d9d-5fb6-468c-8e0f-ec4869389c1e.jsonl",
    "from": "live"
   }
  ],

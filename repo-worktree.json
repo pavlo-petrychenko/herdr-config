@@ -11,7 +11,7 @@
     ]
   },
   "repos": {
-    "~/Desktop/project/website": {
+    "~/code/acme": {
       "strategy": "command",
       "fields": [
         {
@@ -22,8 +22,8 @@
           "type": "branch"
         }
       ],
-      "path": "{repo.parent}/website-{name:slug}",
-      "run": "make worktree branch={name} folder={name:slug} services='frontend landing content-editor mobile acme-mobile serverless e2e' base=master",
+      "path": "{repo.parent}/acme-{name:slug}",
+      "run": "make worktree branch={name} folder={name:slug} base=main",
       "nonZeroExit": "warn-if-created",
       "after": "if [ -d .husky ] && [ ! -d .husky/_ ]; then npx husky >/dev/null 2>&1 || true; fi"
     }
