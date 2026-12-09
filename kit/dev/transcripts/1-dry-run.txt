@@ -68,19 +68,19 @@ $ npx herdr-kit --yes --no-launchd --name Ann --dry-run
     + run agent-plan-review install.sh --yes --ref v0.1.0
       from local checkout <herdr-kit>/kit/test/fake/stack/agent-plan-review
       │ · would clone agent-plan-review at v0.1.0 to ~/.local/share/agent-plan-review
-      │ · would link ~/.local/bin/agent-plan-review
+      │ · would install ~/.local/bin/agent-plan-review
       │ · would run claude mcp add --scope user agent-plan-review
   Orchestrator (orch)
-    + run orch install.sh --yes --ref v0.1.0 --name Ann --no-launchd
+    + run orch install.sh --yes --ref v0.1.0 --name Ann --no-launchd --from-source
       from local checkout <herdr-kit>/kit/test/fake/stack/orch
       │ · would clone orch at v0.1.0 to ~/.local/share/orch
-      │ · would link ~/.local/bin/orch
+      │ · would install ~/.orch/bin/orch
       │ · would run claude mcp add --scope user orch
   Memory (memory)
     + run cc-memory install.sh --yes --ref v0.1.0
       from local checkout <herdr-kit>/kit/test/fake/stack/cc-memory
       │ · would clone cc-memory at v0.1.0 to ~/.local/share/cc-memory
-      │ · would link ~/.local/bin/memory
+      │ · would install ~/.local/bin/memory
   · keys.json gets a backup first (keys.json.herdr-kit-<time>.bak).
   · Herdr adds its new default shortcuts only to a keys.json nobody edited. After this,
   · new Herdr shortcuts must be added to keys.json by hand.

@@ -31,7 +31,7 @@ $ npx herdr-kit update --yes
   ✓ Owner's Claude config (claude-config): v0.1.0, up to date
 
 4. Updating
-  ✗ Orchestrator (orch): v0.3.0 failed: orch runs: orch v0.3.0 is broken; orchd answers orch ping: orch v0.3.0 is broken
+  ✗ Orchestrator (orch): v0.3.0 failed: orch runs: orch v0.3.0 is broken
   ! Orchestrator (orch): back on v0.2.0 (the previous version is in ~/.herdr-kit/prev/orch)
 
 ╭─ Updated, with errors ──────────────────────────────────╮

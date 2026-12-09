@@ -59,11 +59,11 @@ The full runs (dry run, install, doctor, status, update, a rolled-back update, u
 npx herdr-kit --yes                                  # every piece that can work (not claude-config)
 npx herdr-kit --yes --pieces core,plan,orch          # only these pieces
 npx herdr-kit --yes --dry-run                        # show everything, each repo's own dry run too; write nothing
-HERDR_KIT_TELEGRAM_TOKEN=<bot token> npx herdr-kit --yes --name Ann --telegram-chat <chat id>
+HERDR_KIT_TELEGRAM_TOKEN=<bot token> npx herdr-kit --yes --name Ann --telegram-chat-id <chat id>
 npx herdr-kit --yes --workspace acme --code ~/code/acme --vault "~/Documents/Acme Vault"
 ```
 
-The Telegram bot token goes to orch's install in an environment variable, never on a command line.
+The kit never prints the Telegram bot token. orch's `install.sh` takes it as `--telegram-token` and writes it to `~/.orch/telegram.token` (mode 600).
 
 ### Flags
 
@@ -73,8 +73,8 @@ The Telegram bot token goes to orch's install in an environment variable, never 
 | `--pieces a,b` | Only these pieces (this is also how you pick `claude-config` with `--yes`). |
 | `--dry-run` | Show every change, and run each repo's `install.sh --dry-run`. Write nothing. Exits 1 when a repo's dry run fails. |
 | `--name <name>` | orch: your name, as orch says it. Default: `$USER`. |
-| `--telegram-chat <id>` | orch: the Telegram chat for alerts. The bot token: `$HERDR_KIT_TELEGRAM_TOKEN` (or asked, hidden). |
-| `--no-launchd` | orch: do not install the `orchd` launchd service. |
+| `--telegram-chat-id <id>` | orch: the Telegram chat for alerts. The bot token: `$HERDR_KIT_TELEGRAM_TOKEN` (or asked, hidden). |
+| `--no-launchd` | orch: do not install the `orchd` launchd service. `doctor` then does not ping `orchd`, and `update` keeps it off. |
 | `--workspace <name>`, `--code <dir>`, `--vault <dir>` | memory: the first workspace, the code folder it covers, its knowledge base folder. |
 | `--force` | `update`: run every installed piece again, moved or not. |
 | `--home <dir>` | The Herdr home. Default: `$HERDR_APP_HOME`, else `~/.config/herdr-app`. |
@@ -191,7 +191,7 @@ It runs the kit's tests (`kit/test/`, on temporary folders), the PRs tool, the h
 
 The kit's tests never touch your own home:
 - Every run gets a throwaway `HOME` under the system temp folder, a fake Herdr home, a fake `herdr-app`, and a stub `claude` (it keeps MCP servers in the throwaway `~/.claude.json`). `helpers.mjs` aborts when `HOME` is your real home, and the kit itself refuses to run with `HERDR_KIT_TEST=1` and the real home.
-- The repo pieces run contract stubs (`kit/test/fake/stack/<repo>/install.sh`) through `HERDR_KIT_SRC_<REPO>`. `STUB_FAIL_INSTALL` and `STUB_BAD_REFS` make a tag fail, to test the rollback.
+- The repo pieces run contract stubs (`kit/test/fake/stack/<repo>/install.sh`) through `HERDR_KIT_SRC_<REPO>`. With a local checkout of orch, the kit adds `--from-source` (orch builds the checkout with bun instead of downloading the release binary). `STUB_FAIL_INSTALL` and `STUB_BAD_REFS` make a tag fail, to test the rollback.
 - `kit/test/e2e.test.mjs` runs the real `herdr-kit` command in a terminal (`script`) under `env -i`: dry run, install (orch without launchd), doctor, status, update, a rolled-back update, uninstall. `HERDR_KIT_TRANSCRIPTS=<dir>` saves what the terminal showed.
 
 Against the real install scripts of the other repos (clones of `~/Documents/personal/<repo>-kit`, branch `kit-public`, made in the throwaway folder):

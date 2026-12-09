@@ -114,7 +114,7 @@ test("e2e: dry run, install, doctor, status, update and uninstall in a real term
   const noColor = run(w, "3-doctor", ["doctor"], { NO_COLOR: "1" });
   assert.equal(noColor.code, 0, noColor.text);
   assert.ok(!/\x1b\[3\dm/.test(noColor.raw), "NO_COLOR: no colors");
-  assert.match(noColor.text, /orchd answers orch ping/);
+  assert.match(noColor.text, /orchd not checked: installed with --no-launchd/);
 
   const status = run(w, "4-status", ["status"]);
   assert.equal(status.code, 0, status.text);

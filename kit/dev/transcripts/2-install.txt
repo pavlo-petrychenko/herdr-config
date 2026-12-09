@@ -68,7 +68,7 @@ $ npx herdr-kit --yes --no-launchd --name Ann
     + run agent-plan-review install.sh --yes --ref v0.1.0
       from local checkout <herdr-kit>/kit/test/fake/stack/agent-plan-review
   Orchestrator (orch)
-    + run orch install.sh --yes --ref v0.1.0 --name Ann --no-launchd
+    + run orch install.sh --yes --ref v0.1.0 --name Ann --no-launchd --from-source
       from local checkout <herdr-kit>/kit/test/fake/stack/orch
   Memory (memory)
     + run cc-memory install.sh --yes --ref v0.1.0
@@ -88,14 +88,14 @@ $ npx herdr-kit --yes --no-launchd --name Ann
   · State: ~/.herdr-kit/state.json
   ✓ Herdr now shows the main-flat layout. cmd-shift-l switches back to your layout.
 
-╭─ Done ──────────────────────────────────────────────────────────╮
-│ Herdr shows the main-flat layout. cmd-shift-l switches layouts. │
-│ The orch layout: cmd-shift-l, then pick orch.                   │
-│ Plans: ask an agent for a plan; it opens for review.            │
-│ Restart running Claude Code sessions (new hooks).               │
-│ Memory: memory workspace add <name> --match <dir> --kb <vault>  │
-│ Add to your shell profile: export PATH="~/.local/bin:$PATH"     │
-│ Check: npx herdr-kit status, npx herdr-kit doctor               │
-│ Update: npx herdr-kit@latest update                             │
-│ Undo: npx herdr-kit uninstall                                   │
-╰─────────────────────────────────────────────────────────────────╯
+╭─ Done ──────────────────────────────────────────────────────────────────╮
+│ Herdr shows the main-flat layout. cmd-shift-l switches layouts.         │
+│ The orch layout: cmd-shift-l, then pick orch.                           │
+│ Plans: ask an agent for a plan; it opens for review.                    │
+│ Restart running Claude Code sessions (new hooks).                       │
+│ Memory: memory workspace add <name> --match <dir> --kb <vault>          │
+│ Add to your shell profile: export PATH="~/.local/bin:~/.orch/bin:$PATH" │
+│ Check: npx herdr-kit status, npx herdr-kit doctor                       │
+│ Update: npx herdr-kit@latest update                                     │
+│ Undo: npx herdr-kit uninstall                                           │
+╰─────────────────────────────────────────────────────────────────────────╯

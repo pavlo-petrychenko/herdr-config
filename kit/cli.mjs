@@ -46,7 +46,7 @@ const HELP = `herdr-kit: Herdr, plan review, the orchestrator and memory, in one
   --pieces a,b          only these pieces (${PIECES.map((p) => p.id).join(", ")})
   --dry-run             show every change (and each repo's own dry run); write nothing
   --name <name>         orch: your name, as orch says it ("ask <name>")
-  --telegram-chat <id>  orch: Telegram chat id (the bot token: $HERDR_KIT_TELEGRAM_TOKEN)
+  --telegram-chat-id <id>  orch: Telegram chat id (the bot token: $HERDR_KIT_TELEGRAM_TOKEN)
   --no-launchd          orch: do not install the orchd launchd service
   --vault <dir>         memory: the knowledge base folder of the first workspace
   --workspace <name>    memory: the first workspace's name
@@ -64,7 +64,7 @@ const HELP = `herdr-kit: Herdr, plan review, the orchestrator and memory, in one
 
 const VALUE_FLAGS = {
   "--pieces": "pieces", "--home": "home", "--state-dir": "stateDir", "--bin-dir": "binDir", "--claude-dir": "claudeDir",
-  "--kit-dir": "kitDir", "--name": "name", "--telegram-chat": "telegramChat", "--vault": "vault", "--workspace": "workspace", "--code": "code",
+  "--kit-dir": "kitDir", "--name": "name", "--telegram-chat-id": "telegramChat", "--vault": "vault", "--workspace": "workspace", "--code": "code",
 };
 const BOOL_FLAGS = { "--yes": "yes", "-y": "yes", "--purge": "purge", "--help": "help", "-h": "help", "--dry-run": "dryRun", "--no-launchd": "noLaunchd", "--force": "force" };
 
@@ -290,9 +290,8 @@ async function describe(ctx, ids, p, found, tp, cp, answers, newRepos) {
     if (piece.repo && newRepos.includes(id)) {
       const tag = pinned(ctx, id);
       const src = repos.sourceOf(ctx.env, piece.repo, tag);
-      lines.push(`run ${piece.repo} install.sh --yes --ref ${tag}${repos.pieceFlags(ctx, id, answers).filter((f) => f !== answers.telegramToken).map((f) => ` ${f}`).join("")}`);
+      lines.push(`run ${piece.repo} install.sh --yes --ref ${tag}${repos.pieceFlags(ctx, id, answers).map((f) => ` ${f && f === answers.telegramToken ? "<token>" : f}`).join("")}`);
       lines.push({ note: `from ${repos.describeSource(src)}` });
-      if (id === "orch" && answers.telegramToken) lines.push({ note: "the Telegram bot token goes to it in ORCH_TELEGRAM_TOKEN, not on the command line" });
     }
     if (!lines.some((l) => typeof l === "string")) continue;
     any = true;
@@ -329,7 +328,7 @@ async function installRepos(ctx, ids, state, answers) {
     try { r = await repos.runInstall(ctx, id, { ref: tag, answers }); } catch (e) { r = { code: 1, out: "", err: e.message }; }
     if (r.code !== 0) { s.fail(`${piece.title}: ${piece.repo} ${tag} failed: ${repos.lastLine(r)}`); failed.push(id); continue; }
     const inst = repos.readInstalled(ctx, piece.repo);
-    st.setPiece(state, id, tag, { ref: inst?.ref ?? tag, commit: inst?.commit ?? null });
+    st.setPiece(state, id, tag, { ref: inst?.ref ?? tag, commit: inst?.commit ?? null, ...(id === "orch" && ctx.flags.noLaunchd ? { noLaunchd: true } : {}) });
     st.saveState(ctx.kitDir, state);
     s.done(`${piece.title}: ${piece.repo} ${tag}${inst?.commit ? ui.c.dim(` (${String(inst.commit).slice(0, 7)})`) : ""}`);
   }
@@ -361,8 +360,9 @@ function nextSteps(ctx, ids, { flat, failed }) {
   if (ids.includes("plan")) lines.push(`Plans: ask an agent for a plan; it opens for review.`);
   if (ids.includes("statuses") || ids.some(repos.isRepoPiece)) lines.push("Restart running Claude Code sessions (new hooks).");
   if (ids.includes("memory")) lines.push("Memory: memory workspace add <name> --match <dir> --kb <vault>");
-  const bin = path.join(ctx.env.HOME ?? "", ".local", "bin");
-  if (ids.some(repos.isRepoPiece) && !onPath(bin, ctx.env)) lines.push(`Add to your shell profile: export PATH="${tilde(bin, ctx.env.HOME)}:$PATH"`);
+  const [local, orchBin] = repos.programDirs(ctx);
+  const missing = [...(ids.some(repos.isRepoPiece) ? [local] : []), ...(ids.includes("orch") ? [orchBin] : [])].filter((d) => !onPath(d, ctx.env));
+  if (missing.length) lines.push(`Add to your shell profile: export PATH="${missing.map((d) => tilde(d, ctx.env.HOME)).join(":")}:$PATH"`);
   lines.push(`Check: ${c.bold("npx herdr-kit status")}, ${c.bold("npx herdr-kit doctor")}`);
   lines.push(`Update: ${c.bold("npx herdr-kit@latest update")}`);
   lines.push(`Undo: ${c.bold("npx herdr-kit uninstall")}`);
@@ -464,15 +464,18 @@ async function setup(ctx) {
 async function updateRepo(ctx, state, id, from, to) {
   const { ui } = ctx;
   const piece = byId(id);
+  const kept = state.pieces[id];
+  // An update keeps the choice of the install: orch without launchd stays without launchd.
+  if (kept?.noLaunchd) ctx = { ...ctx, flags: { ...ctx.flags, noLaunchd: true } };
   st.keepPrevious(ctx.kitDir, id, state.pieces[id], repos.previousFiles(ctx, id));
   const s = ui.spin(`${piece.title}: ${piece.repo} ${from} → ${to}`);
   let r;
   try { r = await repos.runInstall(ctx, id, { ref: to, answers: {} }); } catch (e) { r = { code: 1, out: "", err: e.message }; }
-  const checks = r.code === 0 ? await repos.health(ctx, id) : [];
+  const checks = r.code === 0 ? await repos.health(ctx, id, kept) : [];
   const bad = r.code !== 0 ? repos.lastLine(r) : checks.filter((c) => !c.ok && !c.soft).map((c) => `${c.label}: ${c.why}`).join("; ");
   if (!bad) {
     const inst = repos.readInstalled(ctx, piece.repo);
-    st.setPiece(state, id, to, { ref: inst?.ref ?? to, commit: inst?.commit ?? null });
+    st.setPiece(state, id, to, { ref: inst?.ref ?? to, commit: inst?.commit ?? null, ...(kept?.noLaunchd ? { noLaunchd: true } : {}) });
     s.done(`${piece.title}: ${piece.repo} ${from} → ${to}`);
     return true;
   }
@@ -483,7 +486,7 @@ async function updateRepo(ctx, state, id, from, to) {
   try { rb = await repos.runInstall(ctx, id, { ref: from, answers: {} }); } catch (e) { rb = { code: 1, out: "", err: e.message }; }
   // The kept files go back again: the old install.sh may have written over them.
   st.restorePrevious(ctx.kitDir, id);
-  const ok = rb.code === 0 && repos.healthy(await repos.health(ctx, id));
+  const ok = rb.code === 0 && repos.healthy(await repos.health(ctx, id, kept));
   if (ok) back.warn(`${piece.title} (${id}): back on ${from} (the previous version is in ${tilde(st.prevDir(ctx.kitDir, id), ctx.env.HOME)})`);
   else back.fail(`${piece.title} (${id}): could not put ${from} back: ${rb.code === 0 ? "health check failed" : repos.lastLine(rb)}. Run: npx herdr-kit doctor`);
   return false;
@@ -650,7 +653,7 @@ async function doctor(ctx) {
   ui.section(3, "Pieces");
   for (const id of PIECES.map((p) => p.id).filter((x) => state.pieces[x] && repos.isRepoPiece(x))) {
     ui.line(`  ${ui.c.bold(byId(id).title)} ${ui.c.dim(`(${id}, ${state.pieces[id].version})`)}`);
-    for (const c of await repos.health(ctx, id)) {
+    for (const c of await repos.health(ctx, id, state.pieces[id])) {
       if (c.ok) ui.ok(c.label, 2);
       else if (c.soft) ui.warn(`${c.label}: ${c.why}`, 2);
       else { ui.fail(`${c.label}: ${c.why}`, 2); problems++; }

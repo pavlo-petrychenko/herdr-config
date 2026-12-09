@@ -47,14 +47,14 @@ $ npx herdr-kit --yes --pieces claude-config
     ~/links is not on your PATH, so agents cannot run herdr-status and the others by name. Add this line to your shell profile: export PATH="~/links:$PATH"
   · State: ~/.herdr-kit/state.json
 
-╭─ Done ─────────────────────────────────────────────────────────╮
-│ Open Herdr (herdr.dev).                                        │
-│ The orch layout: cmd-shift-l, then pick orch.                  │
-│ Plans: ask an agent for a plan; it opens for review.           │
-│ Restart running Claude Code sessions (new hooks).              │
-│ Memory: memory workspace add <name> --match <dir> --kb <vault> │
-│ Add to your shell profile: export PATH="~/.local/bin:$PATH"    │
-│ Check: npx herdr-kit status, npx herdr-kit doctor              │
-│ Update: npx herdr-kit@latest update                            │
-│ Undo: npx herdr-kit uninstall                                  │
-╰────────────────────────────────────────────────────────────────╯
+╭─ Done ──────────────────────────────────────────────────────────────────╮
+│ Open Herdr (herdr.dev).                                                 │
+│ The orch layout: cmd-shift-l, then pick orch.                           │
+│ Plans: ask an agent for a plan; it opens for review.                    │
+│ Restart running Claude Code sessions (new hooks).                       │
+│ Memory: memory workspace add <name> --match <dir> --kb <vault>          │
+│ Add to your shell profile: export PATH="~/.local/bin:~/.orch/bin:$PATH" │
+│ Check: npx herdr-kit status, npx herdr-kit doctor                       │
+│ Update: npx herdr-kit@latest update                                     │
+│ Undo: npx herdr-kit uninstall                                           │
+╰─────────────────────────────────────────────────────────────────────────╯

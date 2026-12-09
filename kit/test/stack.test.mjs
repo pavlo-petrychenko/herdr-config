@@ -45,9 +45,11 @@ test("the script comes from GitHub at the tag, or from HERDR_KIT_SRC_<REPO>", ()
   assert.deepEqual(sourceOf({}, "cc-memory", "v1.2.0"), { kind: "remote", url: "https://raw.githubusercontent.com/pavlo-petrychenko/cc-memory/v1.2.0/install.sh" });
   assert.equal(sourceOf({ HERDR_KIT_RAW_BASE: "https://example.com/x/" }, "orch", "v1").url, "https://example.com/x/orch/v1/install.sh");
   assert.deepEqual(sourceOf({ HERDR_KIT_SRC_CC_MEMORY: "/src/cc" }, "cc-memory", "v1"), { kind: "local", script: "/src/cc/install.sh", dir: "/src/cc" });
-  const ctx = { flags: { noLaunchd: true } };
+  const ctx = { flags: { noLaunchd: true }, env: {} };
   assert.deepEqual(scriptArgs(ctx, "orch", { ref: "v1", answers: { name: "Ann", telegramChat: "42", telegramToken: "secret" } }),
-    ["--yes", "--ref", "v1", "--name", "Ann", "--telegram-chat", "42", "--no-launchd"]);
+    ["--yes", "--ref", "v1", "--name", "Ann", "--telegram-token", "secret", "--telegram-chat-id", "42", "--no-launchd"]);
+  assert.deepEqual(scriptArgs({ flags: {}, env: { HERDR_KIT_SRC_ORCH: "/src/orch" } }, "orch", { ref: "v1", answers: { telegramChat: "42" } }),
+    ["--yes", "--ref", "v1", "--from-source"], "no chat id without a token; a local checkout builds from source");
   assert.deepEqual(scriptArgs(ctx, "memory", { ref: "v1", answers: { workspace: "acme", code: "/c", vault: "/v" } }),
     ["--yes", "--ref", "v1", "--workspace", "acme", "--match", "/c", "--kb", "/v"]);
   assert.deepEqual(scriptArgs(ctx, "orch", { uninstall: true, dryRun: true }), ["--yes", "--dry-run", "--uninstall"]);
@@ -71,14 +73,21 @@ test("colors only on a TTY, and never with NO_COLOR", () => {
   assert.equal(run(false, {}), "  ✓ x");
 });
 
-test("setup passes orch's name and Telegram chat as flags and the bot token only in the env", async () => {
+test("setup passes orch's name, Telegram bot and chat, and --no-launchd; the token is never printed", async () => {
   const w = world();
-  const r = await kit(w, ["--yes", "--pieces", "plan,orch", "--name", "Ann", "--telegram-chat", "42", "--no-launchd"], { env: { HERDR_KIT_TELEGRAM_TOKEN: "s3cret" } });
+  const r = await kit(w, ["--yes", "--pieces", "plan,orch", "--name", "Ann", "--telegram-chat-id", "42", "--no-launchd"], { env: { HERDR_KIT_TELEGRAM_TOKEN: "s3cret" } });
   assert.equal(r.code, 0, r.text);
   assert.deepEqual(readJson(path.join(w.root, ".local/share/orch/args.json")), { name: "Ann", chat: "42", token: true, launchd: false });
-  assert.ok(!calls(w).join("\n").includes("s3cret"), "the token is not on a command line");
   assert.ok(!r.text.includes("s3cret"), "the token is not printed");
-  assert.deepEqual(calls(w), ["agent-plan-review --yes --ref v0.1.0", "orch --yes --ref v0.1.0 --name Ann --telegram-chat 42 --no-launchd"]);
+  assert.match(r.text, /run orch install.sh --yes --ref v0.1.0 --name Ann --telegram-token <token> --telegram-chat-id 42 --no-launchd --from-source/);
+  assert.deepEqual(calls(w), ["agent-plan-review --yes --ref v0.1.0", "orch --yes --ref v0.1.0 --name Ann --telegram-token <token> --telegram-chat-id 42 --no-launchd --from-source"]);
+  // Without launchd no orchd runs: doctor says so as a warning, and an update keeps --no-launchd.
+  const d = await kit(w, ["doctor"]);
+  assert.equal(d.code, 0, d.text);
+  assert.match(d.text, /! orchd not checked: installed with --no-launchd/);
+  const u = await kit(w, ["update", "--yes"], { stack: { ...V1, orch: "v0.2.0" } });
+  assert.equal(u.code, 0, u.text);
+  assert.equal(calls(w).at(-1), "orch --yes --ref v0.2.0 --no-launchd --from-source");
 });
 
 test("memory's first workspace comes from the questions; --pieces claude-config installs the optional piece", async () => {
@@ -126,7 +135,7 @@ test("update runs only the piece whose pinned version moved, and keeps the previ
 
   const r = await kit(w, ["update", "--yes"], { stack: V2 });
   assert.equal(r.code, 0, r.text);
-  assert.deepEqual(calls(w).slice(n), ["orch --yes --ref v0.2.0"]);
+  assert.deepEqual(calls(w).slice(n), ["orch --yes --ref v0.2.0 --from-source"]);
   assert.match(r.text, /✓ Plan review \(plan\): v0.1.0, up to date/);
   assert.match(r.text, /✓ Orchestrator: orch v0.1.0 → v0.2.0/);
   assert.equal(stateOf(w).pieces.orch.version, "v0.2.0");
@@ -202,7 +211,7 @@ test("doctor runs the health checks: binaries, MCP servers, orch ping, plan-revi
   for (const l of ["agent-plan-review runs", "MCP server agent-plan-review registered", "plan-review server can start", "orch runs", "MCP server orch registered", "orchd answers orch ping", "memory runs", "Herdr mods present: "]) {
     assert.ok(d.text.includes(l), l);
   }
-  fs.writeFileSync(path.join(w.root, ".local/bin/orch"), '#!/bin/sh\n[ "$1" = ping ] && { echo "orchd is not running" >&2; exit 1; }\nexit 0\n');
+  fs.writeFileSync(path.join(w.root, ".orch/bin/orch"), '#!/bin/sh\n[ "$1" = ping ] && { echo "orchd is not running" >&2; exit 1; }\nexit 0\n');
   const bad = await kit(w, ["doctor"]);
   assert.equal(bad.code, 1);
   assert.match(bad.text, /✗ orchd answers orch ping: orchd is not running/);

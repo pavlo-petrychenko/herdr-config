@@ -27,7 +27,7 @@ $ npx herdr-kit doctor
     ✓ orch recorded its install
     ✓ orch runs
     ✓ MCP server orch registered
-    ✓ orchd answers orch ping
+    ! orchd not checked: installed with --no-launchd: start orchd yourself (orch ping checks it)
   Memory (memory, v0.1.0)
     ✓ cc-memory recorded its install
     ✓ memory runs

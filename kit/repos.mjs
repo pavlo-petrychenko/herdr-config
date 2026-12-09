@@ -52,17 +52,19 @@ function scriptEnv(ctx, id, answers) {
   const env = { ...ctx.env, HERDR_APP_HOME: ctx.home };
   // claude-config reads CLAUDE_CONFIG_DIR as its own clone folder; Claude Code's variable must not reach it.
   if (id === "claude-config") delete env.CLAUDE_CONFIG_DIR;
-  if (id === "orch" && answers?.telegramToken) env.ORCH_TELEGRAM_TOKEN = answers.telegramToken;
   return env;
 }
 
 /** The piece flags for a repo's install.sh. answers: what the wizard asked (or the CLI flags). */
 export function pieceFlags(ctx, id, answers = {}) {
   if (id === "orch") {
+    // orch's install.sh takes the bot token only as a flag. The kit never prints it (see describe).
     return [
       ...(answers.name ? ["--name", answers.name] : []),
-      ...(answers.telegramChat ? ["--telegram-chat", answers.telegramChat] : []),
+      ...(answers.telegramChat && answers.telegramToken ? ["--telegram-token", answers.telegramToken, "--telegram-chat-id", answers.telegramChat] : []),
       ...(ctx.flags?.noLaunchd ? ["--no-launchd"] : []),
+      // A local checkout is code under test: orch builds it instead of downloading the release binary.
+      ...(ctx.env?.[srcVar("orch")]?.trim() ? ["--from-source"] : []),
     ];
   }
   if (id === "memory" && answers.workspace && answers.code && answers.vault) {
@@ -135,10 +137,12 @@ export const installedFile = (ctx, repo) => path.join(homeOf(ctx), ".local", "sh
 /** { ref, commit } that the repo's install.sh recorded, or null. */
 export const readInstalled = (ctx, repo) => readJson(installedFile(ctx, repo), null);
 
-/** The env health checks run with: ~/.local/bin first on PATH. */
+/** Where the repo pieces put their programs: ~/.local/bin, and orch's own ~/.orch/bin. */
+export const programDirs = (ctx) => [path.join(homeOf(ctx), ".local", "bin"), path.join(homeOf(ctx), ".orch", "bin")];
+
+/** The env health checks run with: the program folders first on PATH. */
 function checkEnv(ctx) {
-  const bin = path.join(homeOf(ctx), ".local", "bin");
-  return { ...ctx.env, PATH: [bin, ctx.env.PATH ?? ""].filter(Boolean).join(path.delimiter) };
+  return { ...ctx.env, PATH: [...programDirs(ctx), ctx.env.PATH ?? ""].filter(Boolean).join(path.delimiter) };
 }
 
 /** Whether Claude Code knows an MCP server (user scope): ~/.claude.json, else `claude mcp get`. */
@@ -169,13 +173,13 @@ export function previousFiles(ctx, id) {
  * The health checks of a repo piece: [{ ok, label, why? }]. A check with soft: true is a warning,
  * not a failure.
  */
-export async function health(ctx, id) {
+export async function health(ctx, id, entry = null) {
   const repo = repoOf(id);
   const env = checkEnv(ctx);
   const checks = [];
   const add = (ok, label, why, soft = false) => checks.push({ ok, label, why, soft });
   const runs = (bin, args, label) => {
-    if (!which(bin, env)) { add(false, label, `${bin} was not found on PATH or in ~/.local/bin`); return false; }
+    if (!which(bin, env)) { add(false, label, `${bin} was not found on PATH, in ~/.local/bin or in ~/.orch/bin`); return false; }
     const r = run(bin, args, { env, timeout: 20000 });
     add(r.code === 0, label, r.code === 0 ? undefined : (r.err || r.out).trim().split("\n").at(-1) || `exit code ${r.code}`);
     return r.code === 0;
@@ -197,7 +201,8 @@ export async function health(ctx, id) {
   } else if (id === "orch") {
     runs("orch", ["--version"], "orch runs");
     mcp("orch");
-    runs("orch", ["ping"], "orchd answers orch ping");
+    if (entry?.noLaunchd) add(false, "orchd not checked", "installed with --no-launchd: start orchd yourself (orch ping checks it)", true);
+    else runs("orch", ["ping"], "orchd answers orch ping");
   } else if (id === "memory") {
     runs("memory", ["workspace", "ls"], "memory runs");
   }
