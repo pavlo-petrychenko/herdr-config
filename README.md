@@ -158,7 +158,7 @@ npx herdr-kit doctor    # health checks
 · claude-config  -           v0.1.0    v0.1.0    not installed
 ```
 
-`status` exits 1 when a piece is behind its pin. `doctor` checks Herdr and your programs, and per piece: the programs run (`agent-plan-review`, `orch`, `memory`), the MCP servers are registered with Claude Code, `orchd` answers `orch ping`, the plan-review server answers (or can start), the Herdr mods are there, and every file the kit installed is still the kit's.
+`status` exits 1 when a piece is behind its pin. `doctor` checks Herdr and your programs, and per piece: the programs run (`agent-plan-review`, `orch`, `memory`), the MCP servers are registered with Claude Code, `orchd` answers `orch ping`, the plan-review server answers (or can start), the Herdr mods are there, the flat sidebar is built (a failed build leaves `core` listed but no `spaces-flat`; doctor names it), and every file the kit installed is still the kit's.
 
 ## Uninstall
 
@@ -225,7 +225,7 @@ git checkout -f -B main origin/main
 npm test
 ```
 
-It runs the kit's tests (`kit/test/`, on temporary folders), the PRs tool, the hook, and each mod's tests.
+It runs the kit's tests (`kit/test/`, on temporary folders), the PRs tool, the hook, and each mod's tests. `kit/test/patch.test.mjs` runs the layout half of `spaces-flat-patch.py` on trees shaped like Herdr's `main` layout for 0.1.20 and 0.1.21 (`kit/test/fake/main-*.json`); the half that edits Herdr's own `spaces` mod needs a real Herdr (see "Try a pack on a clean Herdr").
 
 The kit's tests never touch your own home:
 - Every run gets a throwaway `HOME` under the system temp folder, a fake Herdr home, a fake `herdr-app`, and a stub `claude` (it keeps MCP servers in the throwaway `~/.claude.json`). `helpers.mjs` aborts when `HOME` is your real home, and the kit itself refuses to run with `HERDR_KIT_TEST=1` and the real home.

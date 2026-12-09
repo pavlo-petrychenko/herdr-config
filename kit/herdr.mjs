@@ -283,6 +283,13 @@ export function doctor(ctx, manifest) {
   const home = ctx.home;
   const m = manifest.herdr;
   const problems = [];
+  // The core piece is in the list even when its flat sidebar failed to build (setup keeps the rest).
+  if (has(manifest.pieces, "build")) {
+    // When it is built, its files are in m.files, and a missing one is reported below.
+    if (!m.mods.includes(FLAT_MOD) || !m.layouts.includes(FLAT_LAYOUT)) {
+      problems.push(`the flat sidebar is not built: no mods/${FLAT_MOD} and no layouts/${FLAT_LAYOUT}.json (the build failed). Run npx herdr-kit again to build it`);
+    }
+  }
   for (const [rel, hash] of Object.entries(m.files)) {
     const now = hashIn(home, rel);
     if (now === null) problems.push(`missing: ${rel}`);

@@ -660,7 +660,13 @@ async function doctor(ctx) {
     }
   }
   ui.section(4, "Installed files");
-  if (!m) { ui.info(`No Herdr mods installed (no ${tilde(path.join(ctx.stateDir, "manifest.json"), ctx.env.HOME)}).`); return problems ? 1 : 0; }
+  if (!m) {
+    const manifestFile = tilde(path.join(ctx.stateDir, "manifest.json"), ctx.env.HOME);
+    // The state says the flat sidebar is installed, and nothing says where its files are.
+    if (state.pieces.core) { ui.fail(`The state lists the flat sidebar (core), but there is no ${manifestFile}.`); problems++; }
+    else ui.info(`No Herdr mods installed (no ${manifestFile}).`);
+    return problems ? 1 : 0;
+  }
   if (m.home !== ctx.home) { ui.fail(`The manifest is for ${m.home}, not this home.`); return 1; }
   ui.info(`Version ${m.version}, pieces: ${m.pieces.join(", ")}`);
   const present = m.herdr.mods.filter((n) => fs.existsSync(path.join(ctx.home, "mods", n)));

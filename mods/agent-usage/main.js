@@ -1,7 +1,7 @@
 // The status bar with agent usage, and its popup. One mod, two roles (props().role):
 //   bar    the bottom bar of main-flat (in place of the shipped workspace-status): machine,
 //          branch, agents, then the focused agent's logo and how much of its limit is used.
-//          Click it: the popup.
+//          Click it: the popup. props.compact: no machine and no branch (Herdr 0.1.21 shows them elsewhere).
 //   panel  the popup: every agent's usage. Claude Code: the 5-hour and weekly limits.
 //          OpenCode (Go plan): the 5-hour, weekly and monthly limits from OpenCode's server,
 //          then today's and the week's cost and tokens.
@@ -126,9 +126,11 @@ export default class AgentUsage extends View {
     const list = agents();
     const needs = list.filter((a) => a.status === "blocked").length;
     const label = (icon, text) => h_flex().gap(6).items_center().child(svg(ICON(icon)).size(13)).child(text);
+    // compact: the layout shows the machine in the sidebar's footer and the branch in the pane header (Herdr 0.1.21).
+    const compact = props()?.compact === true;
     return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)
-      .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
-      .when(Boolean(space?.branch), (el) => el.child(label("branch", space.branch)))
+      .when(!compact, (el) => el.child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer")))
+      .when(!compact && Boolean(space?.branch), (el) => el.child(label("branch", space.branch)))
       .child(h_flex().gap(6).items_center().child(div().size(6).rounded(3).bg(t.dim)).child(`${list.length} agents`)
         .when(needs > 0, (el) => el.child(div().text_color(t.blocked).child(`· ${needs} needs you`))))
       .child(this.chip(t))

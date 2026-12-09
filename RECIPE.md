@@ -76,6 +76,7 @@ The plan is read from `<home>/data/plan-review/<terminal>.json` (`reviewId`, `pr
 ## Watch out
 
 - **The fastest install is `npx herdr-kit`.** It builds `spaces-flat` and `main-flat` from the person's own Herdr version, installs the other mods, the keys and the Claude Code hooks, and `npx herdr-kit uninstall` takes them out. The files in this repo are one build, for Herdr 0.1.14; `spaces-flat` and `main-flat` do not ship in the package because a copy of Herdr's own files goes stale with the next Herdr version.
+- **Herdr 0.1.21 and later** changed the shape of the `main` layout (a `sheet-side` sidebar, a rounded `sheet` for the work area, no status bar), and the kit builds for it too. The differences from the 0.1.14 build: the view bar is the first row of the sheet, so the tab bar still meets the sheet; the usage bar is a new row under the sheet, as tall as the sidebar footer, and does not repeat the machine and the branch (the footer and the pane header show them); the second view has no card of its own (`props.flush`). The new sidebar's "Search or run" field is not in the flat sidebar: the palette is `cmd-shift-p`, and the usage bar says so.
 - If you build from this recipe: do the `spaces-flat` swaps on the person's own `spaces` mod, and keep every node id above.
 - A `keys.json` that was edited no longer gets Herdr's new default shortcuts. New ones must be added by hand.
 - Herdr started from the Dock has a short `PATH`: `herdr-prs` needs the absolute path in `mods/prs/config.json`.

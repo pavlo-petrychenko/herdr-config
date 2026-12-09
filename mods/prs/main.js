@@ -23,7 +23,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, TextView, v_virtual_list, Scrollbar, VirtualListScrollHandle } from "gpui-base";
-import { theme, settings, appHome, readTextFile, nextCommand, run, setShared, shared, notify, exec, focused, agents } from "herdr";
+import { theme, settings, appHome, readTextFile, nextCommand, run, setShared, shared, notify, exec, focused, agents, props } from "herdr";
 import * as M from "./model.js";
 import { parseDiff, untab } from "./diff.js";
 
@@ -1096,7 +1096,10 @@ export default class Prs extends View {
     const c = palette(t);
     this.mono = settings().font_family ?? "JetBrains Mono";
     const wide = this.w >= WIDE;
-    const root = v_flex().id("prs").size_full().min_h(0).bg(t.background).rounded(10).border_1().border_color(t.border).overflow_hidden()
+    // props.flush: no card (border, rounded corners): the layout's sheet already has them (Herdr 0.1.21).
+    const flush = props()?.flush === true;
+    const root = v_flex().id("prs").size_full().min_h(0).bg(t.background).overflow_hidden()
+      .when(!flush, (el) => el.rounded(10).border_1().border_color(t.border))
       .text_color(t.foreground).track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx))
       .on_mouse_down("left", () => this.handle.focus())
       .on_size_change((size, cx) => { if (Math.abs(size.width - this.w) > 1) { this.w = size.width; cx.notify(); } });

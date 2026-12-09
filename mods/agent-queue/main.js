@@ -63,6 +63,7 @@ const LABEL = { approve: "Approve", answer: "Answer", blocked: "Blocked", review
 export default class AgentQueue extends View {
   init(_props, cx) {
     this.at = 0;
+    this.rail = false; // the sidebar is folded to a rail (see sidebar())
     this.popup = Boolean(props()?.overlay);
     this.handle = cx.focus_handle();
     if (this.popup) this.handle.focus();
@@ -261,10 +262,26 @@ export default class AgentQueue extends View {
   othersText(others) { return others.map((o) => `${o.name} ${o.n}`).join(" · "); }
   empty(group) { return group ? `No agents in ${group}.` : "No agents running."; }
 
+  // Herdr 0.1.21 folds the sidebar to a rail (76 px, "Fold to rail"): no room for rows, only the count
+  // of agents that wait for you. Below 160 px, as in Herdr's own sidebar.
+  folded(el) {
+    return el.on_size_change((size, cx) => {
+      const rail = size.width < 160;
+      if (rail !== this.rail) { this.rail = rail; cx.notify(); }
+    });
+  }
+
   sidebar(t) {
     const { group, sections, others } = view();
     const waiting = sections.find((s) => s.key === "queue")?.items.length ?? 0;
-    return v_flex().id("agent-queue").size_full().pt(6).px(8).gap(8).text_size(12).border_t(1).border_color(t.border)
+    if (this.rail) {
+      return this.folded(v_flex().id("agent-queue").size_full().pt(10).items_center().border_t(1).border_color(t.border)
+        .tooltip(waiting ? `${waiting} waiting for you` : "nothing waits for you")
+        .child(h_flex().h(22).min_w(22).px(6).items_center().justify_center().rounded(11).text_size(11).font_semibold()
+          .when(waiting > 0, (el) => el.bg(t.blocked).text_color("#ffffff").child(String(waiting)))
+          .when(waiting === 0, (el) => el.text_color(t.dim).child("0"))));
+    }
+    return this.folded(v_flex().id("agent-queue").size_full().pt(6).px(8).gap(8).text_size(12).border_t(1).border_color(t.border)
       .child(v_flex().px(8).gap(1)
         .child(h_flex().h(24).items_center().text_size(11.5).text_color(t.muted)
           .child(div().flex_1().min_w(0).truncate().child(this.title(group)))
@@ -274,7 +291,7 @@ export default class AgentQueue extends View {
         .when(!sections.length, (el) => el.child(div().px(8).text_size(11.5).text_color(t.dim).child(this.empty(group))))
         .children(sections.map((s) => v_flex().gap(3)
           .child(this.head(t, s))
-          .children(s.items.map((item, n) => this.slim(t, item, n + 1))))));
+          .children(s.items.map((item, n) => this.slim(t, item, n + 1)))))));
   }
 
   render(_cx) {

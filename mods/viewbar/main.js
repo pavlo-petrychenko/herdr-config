@@ -220,7 +220,10 @@ export default class ViewBar extends View {
     if (!provider || !w.ctx) return div().size_full();
     let body = [];
     try { body = provider.body(w.ctx, t, kit) ?? []; } catch (e) { body = [div().text_size(12).text_color(t.blocked).child(`${provider.title}: ${e?.message ?? e}`)]; }
-    return v_flex().size_full().min_h(0).bg(t.background).rounded(10).border_1().border_color(t.border).overflow_hidden()
+    // props.flush: no card (border, rounded corners): the layout's sheet already has them (Herdr 0.1.21).
+    const flush = props()?.flush === true;
+    return v_flex().size_full().min_h(0).bg(t.background).overflow_hidden()
+      .when(!flush, (el) => el.rounded(10).border_1().border_color(t.border))
       .child(h_flex().h(40).flex_none().px(12).gap(8).items_center().border_b(1).border_color(t.border)
         .child(svg(provider.icon).size(15).flex_none().text_color(t.muted))
         .child(div().flex_none().text_size(13).font_semibold().text_color(t.foreground).child(provider.title))

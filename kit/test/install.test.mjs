@@ -50,6 +50,19 @@ test("setup --yes installs every piece, writes a manifest that matches the files
   assert.match(d.text, /All files are as the kit put them/);
 });
 
+test("doctor names a flat sidebar whose files the person deleted, and a state without a manifest", async () => {
+  const w = world();
+  assert.equal((await kit(w, ["--yes"])).code, 0);
+  fs.rmSync(path.join(w.home, "layouts", "main-flat.json"));
+  const gone = await kit(w, ["doctor"]);
+  assert.equal(gone.code, 1, gone.text);
+  assert.match(gone.text, /missing: layouts\/main-flat.json/);
+  fs.rmSync(path.join(w.state, "manifest.json"));
+  const lost = await kit(w, ["doctor"]);
+  assert.equal(lost.code, 1, lost.text);
+  assert.match(lost.text, /The state lists the flat sidebar \(core\), but there is no/);
+});
+
 test("uninstall puts the home back as it was (keys.json byte for byte) and switches to main", async () => {
   const w = world();
   const before = snapshot(w.home);
@@ -187,6 +200,11 @@ test("a failed patch removes the half-made flat sidebar, keeps the layout, insta
   assert.ok(fs.existsSync(path.join(w.home, "mods", "prs", "main.js")));
   const m = manifestOf(w);
   assert.ok(!m.herdr.mods.includes("spaces-flat"));
+  // The state still lists core, so doctor must not say "Healthy".
+  const d = await kit(w, ["doctor"]);
+  assert.equal(d.code, 1, d.text);
+  assert.match(d.text, /the flat sidebar is not built/);
+  assert.doesNotMatch(d.text, /Healthy/);
   // Uninstall still cleans everything.
   assert.equal((await kit(w, ["uninstall", "--yes"])).code, 0);
   assert.deepEqual(fs.readdirSync(path.join(w.home, "mods")), ["spaces"]);
