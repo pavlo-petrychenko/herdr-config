@@ -48,20 +48,20 @@ export function sourceOf(env, repo, ref) {
 export const describeSource = (src) => (src.kind === "local" ? `local checkout ${src.dir}` : src.url);
 
 /** The env a repo's install.sh runs with: the kit's env, Herdr's home, and the piece's secrets. */
-function scriptEnv(ctx, id, answers) {
+function scriptEnv(ctx, id, answers = {}) {
   const env = { ...ctx.env, HERDR_APP_HOME: ctx.home };
-  // claude-config reads CLAUDE_CONFIG_DIR as its own clone folder; Claude Code's variable must not reach it.
-  if (id === "claude-config") delete env.CLAUDE_CONFIG_DIR;
+  // The bot token goes through the environment, not the arguments, so `ps` never shows it.
+  if (id === "orch" && answers.telegramChat && answers.telegramToken) env.ORCH_TELEGRAM_TOKEN = answers.telegramToken;
   return env;
 }
 
 /** The piece flags for a repo's install.sh. answers: what the wizard asked (or the CLI flags). */
 export function pieceFlags(ctx, id, answers = {}) {
   if (id === "orch") {
-    // orch's install.sh takes the bot token only as a flag. The kit never prints it (see describe).
+    // The bot token is not a flag: scriptEnv passes it as ORCH_TELEGRAM_TOKEN.
     return [
       ...(answers.name ? ["--name", answers.name] : []),
-      ...(answers.telegramChat && answers.telegramToken ? ["--telegram-token", answers.telegramToken, "--telegram-chat-id", answers.telegramChat] : []),
+      ...(answers.telegramChat && answers.telegramToken ? ["--telegram-chat-id", answers.telegramChat] : []),
       ...(ctx.flags?.noLaunchd ? ["--no-launchd"] : []),
       // A local checkout is code under test: orch builds it instead of downloading the release binary.
       ...(ctx.env?.[srcVar("orch")]?.trim() ? ["--from-source"] : []),

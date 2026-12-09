@@ -47,7 +47,7 @@ test("the script comes from GitHub at the tag, or from HERDR_KIT_SRC_<REPO>", ()
   assert.deepEqual(sourceOf({ HERDR_KIT_SRC_CC_MEMORY: "/src/cc" }, "cc-memory", "v1"), { kind: "local", script: "/src/cc/install.sh", dir: "/src/cc" });
   const ctx = { flags: { noLaunchd: true }, env: {} };
   assert.deepEqual(scriptArgs(ctx, "orch", { ref: "v1", answers: { name: "Ann", telegramChat: "42", telegramToken: "secret" } }),
-    ["--yes", "--ref", "v1", "--name", "Ann", "--telegram-token", "secret", "--telegram-chat-id", "42", "--no-launchd"]);
+    ["--yes", "--ref", "v1", "--name", "Ann", "--telegram-chat-id", "42", "--no-launchd"]);
   assert.deepEqual(scriptArgs({ flags: {}, env: { HERDR_KIT_SRC_ORCH: "/src/orch" } }, "orch", { ref: "v1", answers: { telegramChat: "42" } }),
     ["--yes", "--ref", "v1", "--from-source"], "no chat id without a token; a local checkout builds from source");
   assert.deepEqual(scriptArgs(ctx, "memory", { ref: "v1", answers: { workspace: "acme", code: "/c", vault: "/v" } }),
@@ -79,8 +79,8 @@ test("setup passes orch's name, Telegram bot and chat, and --no-launchd; the tok
   assert.equal(r.code, 0, r.text);
   assert.deepEqual(readJson(path.join(w.root, ".local/share/orch/args.json")), { name: "Ann", chat: "42", token: true, launchd: false });
   assert.ok(!r.text.includes("s3cret"), "the token is not printed");
-  assert.match(r.text, /run orch install.sh --yes --ref v0.1.0 --name Ann --telegram-token <token> --telegram-chat-id 42 --no-launchd --from-source/);
-  assert.deepEqual(calls(w), ["agent-plan-review --yes --ref v0.1.0", "orch --yes --ref v0.1.0 --name Ann --telegram-token <token> --telegram-chat-id 42 --no-launchd --from-source"]);
+  assert.match(r.text, /run orch install.sh --yes --ref v0.1.0 --name Ann --telegram-chat-id 42 --no-launchd --from-source/);
+  assert.deepEqual(calls(w), ["agent-plan-review --yes --ref v0.1.0", "orch --yes --ref v0.1.0 --name Ann --telegram-chat-id 42 --no-launchd --from-source"]);
   // Without launchd no orchd runs: doctor says so as a warning, and an update keeps --no-launchd.
   const d = await kit(w, ["doctor"]);
   assert.equal(d.code, 0, d.text);

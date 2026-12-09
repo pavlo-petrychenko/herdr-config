@@ -12,7 +12,7 @@ REPO="${STUB_REPO:?}"
 REAL_HOME="$(eval echo "~$(id -un)")"
 [ "$HOME" != "$REAL_HOME" ] || { echo "✗ stub install.sh refuses the real HOME" >&2; exit 1; }
 
-DRY=0 UNINSTALL=0 REF="" NAME="" CHAT="" TOKEN="" NO_LAUNCHD=0
+DRY=0 UNINSTALL=0 REF="" NAME="" CHAT="" TOKEN="${ORCH_TELEGRAM_TOKEN:-}" NO_LAUNCHD=0
 ARGS="$(printf '%s\n' "$*" | sed 's/--telegram-token [^ ]*/--telegram-token <token>/')"
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -22,7 +22,6 @@ while [ $# -gt 0 ]; do
     --ref) REF="$2"; shift ;;
     --name) NAME="$2"; shift ;;
     --telegram-chat-id) CHAT="$2"; shift ;;
-    --telegram-token) TOKEN="$2"; shift ;;
     --from-source) ;;
     --no-launchd) NO_LAUNCHD=1 ;;
     --workspace|--match|--kb) shift ;;
