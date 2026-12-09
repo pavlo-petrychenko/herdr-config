@@ -2,7 +2,45 @@
 
 My [Herdr](https://herdr.dev) setup and the agent tools around it, as one command. Herdr shows agents in a flat sidebar: every space is one row, with its agents under it, and under that a queue of the agents that wait for you. Around it: plan review, an orchestrator that runs agents for you, and memory for your agents.
 
-![preview](preview.png)
+
+## Screenshots
+
+**One window: every repo is a space, every agent shows its state, and the queue lists what waits on you.**
+
+![One window: every repo is a space, every agent shows its state, and the queue lists what waits on you.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/main-flat.png)
+
+**Flip an agent's tab to Plan to read and comment on its plan without leaving Herdr.**
+
+![Flip an agent's tab to Plan to read and comment on its plan without leaving Herdr.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/plan-view.png)
+
+**The PRs view shows the agent's pull requests, stacks and CI state in the tab where it works.**
+
+![The PRs view shows the agent's pull requests, stacks and CI state in the tab where it works.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/prs-view.png)
+
+**Make, open and remove git worktrees from one popup.**
+
+![Make, open and remove git worktrees from one popup.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/worktrees-popup.png)
+
+<details>
+<summary>More screenshots</summary>
+
+**See how much of your Claude Code limits is used and when they reset.**
+
+![See how much of your Claude Code limits is used and when they reset.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/usage-popup.png)
+
+**An agent can open a file beside its terminal to show you exactly the lines it means.**
+
+![An agent can open a file beside its terminal to show you exactly the lines it means.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/file-viewer.png)
+
+**One command checks what you have and lets you pick the pieces to install.**
+
+![One command checks what you have and lets you pick the pieces to install.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/kit-cli-pieces.png)
+
+**At the end, herdr-kit tells you what it installed and what to do next.**
+
+![At the end, herdr-kit tells you what it installed and what to do next.](https://raw.githubusercontent.com/pavlo-petrychenko/herdr-config/main/docs/screenshots/kit-cli-done.png)
+
+</details>
 
 ## The stack
 
