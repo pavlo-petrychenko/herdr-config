@@ -1,7 +1,7 @@
 {
   "name": "herdr-kit",
   "version": "0.1.0",
-  "description": "Puts the herdr-config pieces (flat sidebar, agent queue, view bar, PRs view, worktrees popup, file viewer) into your Herdr, and takes them out again.",
+  "description": "One command for the whole Herdr stack: the flat sidebar and mods, plan review, the orch orchestrator and memory. One command to update it, with a rollback.",
   "keywords": [
     "herdr",
     "herdr-layout",
