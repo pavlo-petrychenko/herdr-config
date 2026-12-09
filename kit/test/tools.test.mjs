@@ -64,7 +64,7 @@ test("mods/prs/config.json holds the absolute path of herdr-prs; a config the pe
   assert.equal(d.code, 0, d.text);
 
   fs.writeFileSync(file, '{ "cli": "/mine/herdr-prs" }\n');
-  const u = await kit(w, ["update", "--yes"]);
+  const u = await kit(w, ["update", "--yes", "--force"]);
   assert.match(u.text, /Kept mods\/prs\/config.json/);
   assert.equal(readJson(file).cli, "/mine/herdr-prs");
   const r = await kit(w, ["uninstall", "--yes"]);
@@ -89,7 +89,7 @@ test("a bin folder that is not on PATH is named, in setup and in doctor (a warni
   assert.match(r.text, /export PATH=/);
   const d = await kit(w, ["doctor"]);
   assert.equal(d.code, 0, d.text);
-  assert.match(d.text, /warning: .* is not on your PATH/);
+  assert.match(d.text, /! .* is not on your PATH/);
   onPath(w);
   assert.doesNotMatch((await kit(w, ["doctor"])).text, /warning/);
 });

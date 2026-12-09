@@ -1,0 +1,9 @@
+{
+  "// how": "One git tag per repo, tested together. The Herdr mods are versioned by the herdr-kit package itself. Release: tag the repo, change its tag here, publish herdr-kit.",
+  "repos": {
+    "agent-plan-review": "v0.1.0",
+    "orch": "v0.1.0",
+    "cc-memory": "v0.1.0",
+    "claude-config": "v0.1.0"
+  }
+}

@@ -195,7 +195,7 @@ export function doctor(ctx, manifest) {
   const l = load(c.file);
   if (!l.exists) return [`missing: ${c.file}`];
   if (l.invalid) return [`${c.file}: ${l.invalid}`];
-  for (const h of HOOKS) if (!hasHook(l.data, ctx, h)) problems.push(`hook missing in settings.json: ${h.event}${h.matcher ? ` (${h.matcher})` : ""} (run: herdr-kit update)`);
+  for (const h of HOOKS) if (!hasHook(l.data, ctx, h)) problems.push(`hook missing in settings.json: ${h.event}${h.matcher ? ` (${h.matcher})` : ""} (run: npx herdr-kit update --force)`);
   if (c.statusLine && !isKit(ctx, l.data.statusLine?.command)) problems.push("the Herdr status line is not set in settings.json any more");
   return problems;
 }

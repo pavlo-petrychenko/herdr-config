@@ -104,7 +104,7 @@ export function plan(ctx, ids, manifest) {
 
 /**
  * Does what plan() decided. answers: { workFolders: [string], takeKeys: ["section key"] }.
- * Fills manifest.herdr and returns { notes: [string], flat: { ok, error, version } | null }.
+ * Fills manifest.herdr and returns { notes: [string], flat: { ok, error, version } | null, failedMods: [name] }.
  */
 export function apply(ctx, p, manifest, answers = {}) {
   const home = ctx.home;
@@ -205,11 +205,12 @@ export function apply(ctx, p, manifest, answers = {}) {
   }
 
   // 6. Check every mod the kit put in.
+  const failedMods = [];
   for (const name of m.mods) {
     const r = herdrApp(ctx, ["check", path.join(home, "mods", name)]);
-    if (r.code !== 0) notes.push(`herdr-app check mods/${name} failed: ${(r.err || r.out).trim()}`);
+    if (r.code !== 0) { failedMods.push(name); notes.push(`herdr-app check mods/${name} failed: ${(r.err || r.out).trim()}`); }
   }
-  return { notes, flat };
+  return { notes, flat, failedMods };
 }
 
 /** Takes the kit's Herdr files out. Returns notes (what was kept and why). */

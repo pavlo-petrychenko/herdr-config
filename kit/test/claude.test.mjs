@@ -75,7 +75,7 @@ test("hooks: update puts back a hook the person deleted; doctor names it first",
   const d = await kit(w, ["doctor"]);
   assert.equal(d.code, 1);
   assert.match(d.text, /hook missing in settings.json: Stop/);
-  assert.equal((await kit(w, ["update", "--yes"])).code, 0);
+  assert.equal((await kit(w, ["update", "--yes", "--force"])).code, 0);
   assert.deepEqual(readJson(settings(w)).hooks.Stop, [kitGroup(w, "Stop")]);
 });
 

@@ -19,6 +19,7 @@ else if (cmd === "status") {
   console.log(JSON.stringify({ layout: shown(), errors: [] }));
 } else if (cmd === "check") {
   if (!fs.existsSync(path.join(rest[0], "main.js"))) fail(`no main.js in ${rest[0]}`);
+  if (fs.existsSync(path.join(state, "check-fail")) && path.basename(rest[0]) === fs.readFileSync(path.join(state, "check-fail"), "utf8").trim()) fail(`${rest[0]}: main.js: SyntaxError`);
   console.log(`check passed: ${rest[0]}`);
 } else if (cmd === "do") {
   const [name, json] = rest;

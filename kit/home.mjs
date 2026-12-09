@@ -66,6 +66,9 @@ export function checkPrograms(ctx, found) {
     gh: { ok: false, why: "the GitHub CLI (gh) was not found" },
     claude: { ok: has("claude"), why: "Claude Code (claude) was not found" },
     jq: { ok: has("jq"), why: "jq was not found" },
+    npm: { ok: has("npm"), why: "npm was not found" },
+    bun: { ok: has("bun") || Boolean(env.HOME && which("bun", { PATH: path.join(env.HOME, ".bun", "bin") })), why: "bun was not found (bun.sh)" },
+    curl: { ok: has("curl"), why: "curl was not found" },
     "agent-plan-review": { ok: has("agent-plan-review"), why: "agent-plan-review was not found" },
   };
   if (has("gh")) {

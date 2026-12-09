@@ -9,13 +9,20 @@ import { DEFAULT_KEYS, calls, kit, readJson, shownLayout, snapshot, world } from
 const manifestOf = (w) => readJson(path.join(w.state, "manifest.json"));
 
 test("setup --yes installs every piece, writes a manifest that matches the files, and shows main-flat", async () => {
-  const w = world({ programs: ["python3", "git", "gh", "agent-plan-review"] });
+  const w = world({ programs: ["python3", "git", "gh", "npm", "bun", "curl"] });
   const r = await kit(w, ["--yes"]);
   assert.equal(r.code, 0, r.text);
   const m = manifestOf(w);
   assert.equal(m.version, "0.1.0");
   assert.equal(m.home, w.home);
-  assert.deepEqual(m.pieces.sort(), ["core", "file-viewer", "plan", "prs", "repo-worktree", "viewbar"]);
+  assert.deepEqual(m.pieces.sort(), ["core", "file-viewer", "memory", "orch", "plan", "prs", "repo-worktree", "viewbar"]);
+  // The repo pieces ran their install.sh at the pinned tag; state.json says so.
+  const state = readJson(path.join(w.root, ".herdr-kit", "state.json"));
+  assert.equal(state.pieces.plan.version, "v0.1.0");
+  assert.equal(state.pieces.orch.version, "v0.1.0");
+  assert.equal(state.pieces.core.version, "0.1.0");
+  assert.equal(state.herdr, "0.1.14");
+  assert.ok(!state.pieces["claude-config"], "claude-config is optional, off by default");
   assert.deepEqual(m.herdr.mods.sort(), ["agent-queue", "agent-usage", "file-viewer", "prs", "repo-worktree", "space-groups", "spaces-flat", "viewbar"]);
   for (const [rel, hash] of Object.entries(m.herdr.files)) assert.equal(hashFile(path.join(w.home, rel)), hash, rel);
   assert.ok(m.herdr.files["layouts/main-flat.json"]);
@@ -31,8 +38,9 @@ test("setup --yes installs every piece, writes a manifest that matches the files
   assert.equal(keys["layout:main-flat"]["cmd-w"], "viewbar.close");
   assert.match(r.text, /new Herdr shortcuts must be added to keys.json by hand/);
   assert.ok(fs.existsSync(m.herdr.keys.backup));
-  // The Plan view ran, the layout keeps every block, and main-flat shows.
-  assert.match(fs.readFileSync(path.join(w.fakeState, "apr.log"), "utf8"), /herdr enable\nherdr install/);
+  // agent-plan-review put its Herdr mod in first, so the layout keeps the plan block; main-flat shows.
+  assert.match(fs.readFileSync(path.join(w.root, ".stub-calls.log"), "utf8"), /^agent-plan-review --yes --ref v0.1.0$/m);
+  assert.ok(fs.existsSync(path.join(w.home, "mods", "plan-review", "main.js")));
   assert.ok(JSON.stringify(readJson(path.join(w.home, "layouts", "main-flat.json"))).includes('"plan-review"'));
   assert.equal(shownLayout(w), "main-flat");
   assert.match(r.text, /shift-l switches back/);
@@ -43,7 +51,7 @@ test("setup --yes installs every piece, writes a manifest that matches the files
 });
 
 test("uninstall puts the home back as it was (keys.json byte for byte) and switches to main", async () => {
-  const w = world({ programs: ["python3", "git", "gh", "agent-plan-review"] });
+  const w = world();
   const before = snapshot(w.home);
   assert.equal((await kit(w, ["--yes"])).code, 0);
   const r = await kit(w, ["uninstall", "--yes"]);
@@ -51,7 +59,10 @@ test("uninstall puts the home back as it was (keys.json byte for byte) and switc
   assert.deepEqual(snapshot(w.home), before);
   assert.equal(shownLayout(w), "main");
   assert.ok(!fs.existsSync(path.join(w.state, "manifest.json")));
-  assert.match(fs.readFileSync(path.join(w.fakeState, "apr.log"), "utf8"), /herdr uninstall\nherdr disable/);
+  const log = fs.readFileSync(path.join(w.root, ".stub-calls.log"), "utf8");
+  // orch goes out before plan review, which it needs.
+  assert.match(log, /^orch --yes --uninstall\n(.*\n)*agent-plan-review --yes --uninstall$/m);
+  assert.ok(!fs.existsSync(path.join(w.root, ".herdr-kit")), "the kit folder is gone");
 });
 
 test("a file the person changed is kept on update and on uninstall, and doctor names it", async () => {
@@ -65,7 +76,7 @@ test("a file the person changed is kept on update and on uninstall, and doctor n
   assert.equal(d.code, 1);
   assert.match(d.text, /changed by you: mods\/viewbar\/main.js/);
 
-  const u = await kit(w, ["update", "--yes"]);
+  const u = await kit(w, ["update", "--yes"], { version: "0.2.0" });
   assert.equal(u.code, 0, u.text);
   assert.match(u.text, /Kept mods\/viewbar\/main.js: you changed it/);
   assert.match(fs.readFileSync(mine, "utf8"), /my change/);
@@ -89,7 +100,7 @@ test("update removes an unchanged file the new version no longer has, and rebuil
   fs.writeFileSync(path.join(w.state, "manifest.json"), JSON.stringify(m));
   fs.writeFileSync(path.join(w.fakeState, "layout"), "terminals");
 
-  const u = await kit(w, ["update", "--yes"]);
+  const u = await kit(w, ["update", "--yes"], { version: "0.2.0" });
   assert.equal(u.code, 0, u.text);
   assert.ok(!fs.existsSync(old));
   assert.ok(!manifestOf(w).herdr.files["mods/viewbar/old.js"]);
@@ -119,13 +130,14 @@ test("a clashing key stays the person's with --yes; asked, the kit's wins and un
     k.global["cmd-shift-n"] = "space.new";
     fs.writeFileSync(path.join(w.home, "keys.json"), JSON.stringify(k, null, 2) + "\n");
   };
-  const a = world();
+  const old = ["python3", "git", "gh", "claude"]; // no repo pieces, no status line question
+  const a = world({ programs: old });
   setKey(a);
   const r1 = await kit(a, ["--yes"]);
   assert.match(r1.text, /clash: cmd-shift-n in "global" is yours \(space.new\)/);
   assert.equal(readJson(path.join(a.home, "keys.json")).global["cmd-shift-n"], "space.new");
 
-  const b = world();
+  const b = world({ programs: old });
   setKey(b);
   const before = fs.readFileSync(path.join(b.home, "keys.json"), "utf8");
   // Pieces: Enter. Work folders: "~/work". Clash: y. Go ahead: Enter.
