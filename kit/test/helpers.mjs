@@ -49,6 +49,9 @@ export function world({ programs = ["python3", "git", "gh", "claude", "npm", "bu
   fs.writeFileSync(path.join(home, "mods", "spaces", "mod.json"), '{ "place": "left" }\n');
   fs.writeFileSync(path.join(home, "layouts", "main.json"), '{ "root": { "id": "root", "type": "row", "children": [] } }\n');
   if (!window) fs.writeFileSync(path.join(fakeState, "no-window"), "");
+  // The tests pin their own tags, so a re-pin in kit/stack.json does not change what they expect.
+  const stackFile = path.join(root, "stack.json");
+  fs.writeFileSync(stackFile, JSON.stringify({ repos: { "agent-plan-review": "v0.1.0", orch: "v0.1.0", "cc-memory": "v0.1.0", "claude-config": "v0.1.0" } }));
 
   const shim = (name, body) => { fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`); fs.chmodSync(path.join(bin, name), 0o755); };
   shim("herdr-app", `exec "${process.execPath}" "${path.join(here, "fake", "herdr-app.mjs")}" "$@"`);
@@ -64,7 +67,7 @@ export function world({ programs = ["python3", "git", "gh", "claude", "npm", "bu
   }
   const env = {
     HOME: root, PATH: bin, FAKE_STATE: fakeState, USER: "tester", HERDR_KIT_TEST: "1", HERDR_KIT_OFFLINE: "1",
-    AGENT_PLAN_REVIEW_PORT: "1", ...srcEnv(src),
+    AGENT_PLAN_REVIEW_PORT: "1", HERDR_KIT_STACK_FILE: stackFile, ...srcEnv(src),
   };
   assertThrowaway(env);
   return { root, home, state, fakeState, bin, links, claude, env };
