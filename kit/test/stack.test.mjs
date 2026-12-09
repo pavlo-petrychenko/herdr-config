@@ -207,3 +207,12 @@ test("doctor runs the health checks: binaries, MCP servers, orch ping, plan-revi
   assert.equal(bad.code, 1);
   assert.match(bad.text, /✗ orchd answers orch ping: orchd is not running/);
 });
+
+test("--dry-run exits 1 when a pinned tag cannot be downloaded", async () => {
+  const w = world();
+  // No local checkout for orch: the kit downloads install.sh from a base that refuses.
+  const r = await kit(w, ["--yes", "--dry-run", "--pieces", "plan,orch"], { env: { HERDR_KIT_SRC_ORCH: "", HERDR_KIT_RAW_BASE: "http://127.0.0.1:1" } });
+  assert.equal(r.code, 1, r.text);
+  assert.match(r.text, /✗ orch dry run failed: fetch failed/);
+  assert.match(r.text, /Dry run: 1 repo dry run failed/);
+});

@@ -254,10 +254,11 @@ async function repoQuestions(ctx, ids) {
   return a;
 }
 
-/** Step 5: what will change, grouped by piece. */
+/** Step 5: what will change, grouped by piece. Returns how many repo dry runs failed (--dry-run). */
 async function describe(ctx, ids, p, found, tp, cp, answers, newRepos) {
   const { ui } = ctx;
   ui.section(5, ctx.flags.dryRun ? "What would change (dry run)" : "What will change");
+  let failures = 0;
   const home = tilde(ctx.home, ctx.env.HOME);
   const t = (x) => tilde(x, ctx.env.HOME);
   const modsOf = (id) => byId(id)?.herdr?.mods ?? [];
@@ -298,9 +299,10 @@ async function describe(ctx, ids, p, found, tp, cp, answers, newRepos) {
     ui.line(`  ${ui.c.bold(piece.title)} ${ui.c.dim(`(${id})`)}`);
     for (const l of lines) ui.line(typeof l === "string" ? `    ${ui.c.cyan("+")} ${l}` : `      ${ui.c.dim(l.note)}`);
     if (piece.repo && newRepos.includes(id) && ctx.flags.dryRun) {
-      const r = await repos.runInstall(ctx, id, { ref: pinned(ctx, id), dryRun: true, answers });
+      let r;
+      try { r = await repos.runInstall(ctx, id, { ref: pinned(ctx, id), dryRun: true, answers }); } catch (e) { r = { code: 1, out: "", err: e.message }; }
       for (const l of repos.scriptLines(r)) ui.line(`      ${ui.c.dim("│")} ${l}`);
-      if (r.code !== 0) ui.fail(`${piece.repo} dry run failed: ${repos.lastLine(r)}`);
+      if (r.code !== 0) { ui.fail(`${piece.repo} dry run failed: ${repos.lastLine(r)}`, 3); failures++; }
     }
   }
   if (p.keys.add.length || p.keys.clashes.length) {
@@ -308,8 +310,9 @@ async function describe(ctx, ids, p, found, tp, cp, answers, newRepos) {
     ui.info("Herdr adds its new default shortcuts only to a keys.json nobody edited. After this,");
     ui.info("new Herdr shortcuts must be added to keys.json by hand.");
   }
-  if (tp?.links.length && !tp.onPath) ui.warn(`${tp.binDir} is not on your PATH (the end of this run says what to add).`);
+  if (tp?.links.length && !tp.onPath) ui.warn(`${tilde(tp.binDir, ctx.env.HOME)} is not on your PATH (the end of this run says what to add).`);
   if (!any) ui.info("Nothing to change.");
+  return failures;
 }
 
 /** Installs the repo pieces in order. Returns the ids that failed. A piece whose base failed is skipped. */
@@ -411,8 +414,13 @@ async function setup(ctx) {
   }
   const newRepos = added.filter(repos.isRepoPiece);
   const modIds = ids.filter((id) => !repos.isRepoPiece(id) || byId(id).herdr);
-  await describe(ctx, PIECES.map((x) => x.id).filter((id) => modIds.includes(id) || newRepos.includes(id)), p, r.found, tp, cp, answers, newRepos);
-  if (ctx.flags.dryRun) { ui.line(""); ui.ok("Dry run: nothing was changed."); return 0; }
+  const dryFailures = await describe(ctx, PIECES.map((x) => x.id).filter((id) => modIds.includes(id) || newRepos.includes(id)), p, r.found, tp, cp, answers, newRepos);
+  if (ctx.flags.dryRun) {
+    ui.line("");
+    if (dryFailures) { ui.fail(`Dry run: ${dryFailures} repo dry run${dryFailures === 1 ? "" : "s"} failed; nothing was changed.`); return 1; }
+    ui.ok("Dry run: nothing was changed.");
+    return 0;
+  }
   if (!ctx.yes) {
     for (const k of p.keys.clashes) {
       if (await yesNo(ctx, `Use the kit's ${k.key} (${formatAction(k.action)}) instead of yours?`, false)) answers.takeKeys.push(`${k.section} ${k.key}`);
@@ -536,14 +544,17 @@ async function update(ctx) {
   const modMoves = [...moved.values()].filter((m) => !repos.isRepoPiece(m.id));
   if (ctx.flags.dryRun) {
     ui.section(4, "What would change (dry run)");
+    let dryFailed = 0;
     for (const m of repoMoves) {
       ui.line(`  ${ui.c.bold(byId(m.id).title)} ${ui.c.dim(`(${m.id})`)}`);
-      const res = await repos.runInstall(ctx, m.id, { ref: m.to, dryRun: true, answers: {} });
+      let res;
+      try { res = await repos.runInstall(ctx, m.id, { ref: m.to, dryRun: true, answers: {} }); } catch (e) { res = { code: 1, out: "", err: e.message }; }
       for (const l of repos.scriptLines(res)) ui.line(`      ${ui.c.dim("│")} ${l}`);
-      if (res.code !== 0) ui.fail(`dry run failed: ${repos.lastLine(res)}`);
+      if (res.code !== 0) { ui.fail(`dry run failed: ${repos.lastLine(res)}`, 3); dryFailed++; }
     }
     if (modMoves.length) ui.line(`  ${ui.c.bold("Herdr mods")} ${ui.c.dim(`(${modMoves.map((m) => m.id).join(", ")})`)}: new mod files; your own changes stay`);
     ui.line("");
+    if (dryFailed) { ui.fail("Dry run: a repo dry run failed; nothing was changed."); return 1; }
     ui.ok("Dry run: nothing was changed.");
     return 0;
   }
