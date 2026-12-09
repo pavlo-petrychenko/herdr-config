@@ -4,7 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { trimLayout } from "../layout.mjs";
 import { hashFile } from "../util.mjs";
-import { DEFAULT_KEYS, calls, kit, readJson, shownLayout, snapshot, world } from "./helpers.mjs";
+import { DEFAULT_KEYS, VERSION, calls, kit, readJson, shownLayout, snapshot, world } from "./helpers.mjs";
 
 const manifestOf = (w) => readJson(path.join(w.state, "manifest.json"));
 
@@ -13,14 +13,14 @@ test("setup --yes installs every piece, writes a manifest that matches the files
   const r = await kit(w, ["--yes"]);
   assert.equal(r.code, 0, r.text);
   const m = manifestOf(w);
-  assert.equal(m.version, "0.1.0");
+  assert.equal(m.version, VERSION);
   assert.equal(m.home, w.home);
   assert.deepEqual(m.pieces.sort(), ["core", "file-viewer", "memory", "orch", "plan", "prs", "repo-worktree", "viewbar"]);
   // The repo pieces ran their install.sh at the pinned tag; state.json says so.
   const state = readJson(path.join(w.root, ".herdr-kit", "state.json"));
   assert.equal(state.pieces.plan.version, "v0.1.0");
   assert.equal(state.pieces.orch.version, "v0.1.0");
-  assert.equal(state.pieces.core.version, "0.1.0");
+  assert.equal(state.pieces.core.version, VERSION);
   assert.equal(state.herdr, "0.1.14");
   assert.ok(!state.pieces["claude-config"], "claude-config is optional, off by default");
   assert.deepEqual(m.herdr.mods.sort(), ["agent-queue", "agent-usage", "file-viewer", "prs", "repo-worktree", "space-groups", "spaces-flat", "viewbar"]);
@@ -76,7 +76,7 @@ test("a file the person changed is kept on update and on uninstall, and doctor n
   assert.equal(d.code, 1);
   assert.match(d.text, /changed by you: mods\/viewbar\/main.js/);
 
-  const u = await kit(w, ["update", "--yes"], { version: "0.2.0" });
+  const u = await kit(w, ["update", "--yes"], { version: "9.0.0" });
   assert.equal(u.code, 0, u.text);
   assert.match(u.text, /Kept mods\/viewbar\/main.js: you changed it/);
   assert.match(fs.readFileSync(mine, "utf8"), /my change/);
@@ -100,7 +100,7 @@ test("update removes an unchanged file the new version no longer has, and rebuil
   fs.writeFileSync(path.join(w.state, "manifest.json"), JSON.stringify(m));
   fs.writeFileSync(path.join(w.fakeState, "layout"), "terminals");
 
-  const u = await kit(w, ["update", "--yes"], { version: "0.2.0" });
+  const u = await kit(w, ["update", "--yes"], { version: "9.0.0" });
   assert.equal(u.code, 0, u.text);
   assert.ok(!fs.existsSync(old));
   assert.ok(!manifestOf(w).herdr.files["mods/viewbar/old.js"]);

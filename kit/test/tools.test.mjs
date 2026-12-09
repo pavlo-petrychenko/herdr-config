@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { hashFile } from "../util.mjs";
-import { kit, readJson, snapshot, world } from "./helpers.mjs";
+import { VERSION, kit, readJson, snapshot, world } from "./helpers.mjs";
 
 const PROGRAMS = ["python3", "git", "gh", "claude", "jq"];
 const manifestOf = (w) => readJson(path.join(w.state, "manifest.json"));
@@ -21,19 +21,19 @@ test("tools are copied to <state>/<version>, `current` points to it, links point
   const r = await kit(w, ["--yes"]);
   assert.equal(r.code, 0, r.text);
   const t = manifestOf(w).tools;
-  assert.equal(t.version, "0.1.0");
-  assert.equal(fs.readlinkSync(path.join(w.state, "current")), "0.1.0");
+  assert.equal(t.version, VERSION);
+  assert.equal(fs.readlinkSync(path.join(w.state, "current")), VERSION);
   for (const name of ["herdr-prs", "herdr-show", "herdr-status"]) {
     const link = path.join(w.links, name);
     assert.equal(fs.readlinkSync(link), path.join(w.state, "current", "bin", name));
     assert.ok(fs.statSync(link).mode & 0o100, `${name} is executable`);
   }
   for (const rel of ["prs/cli.mjs", "prs/lib/main.mjs", "claude/hooks/herdr-status.mjs", "claude/statusline-herdr.sh", "package.json"]) {
-    assert.ok(fs.existsSync(path.join(w.state, "0.1.0", rel)), rel);
-    assert.equal(hashFile(path.join(w.state, "0.1.0", rel)), t.files[rel], rel);
+    assert.ok(fs.existsSync(path.join(w.state, VERSION, rel)), rel);
+    assert.equal(hashFile(path.join(w.state, VERSION, rel)), t.files[rel], rel);
   }
   assert.ok(!Object.keys(t.files).some((f) => f.includes("/test/") || f.startsWith("hrt/")), "no tests, no hrt");
-  assert.ok(fs.statSync(path.join(w.state, "0.1.0", "claude/statusline-herdr.sh")).mode & 0o100);
+  assert.ok(fs.statSync(path.join(w.state, VERSION, "claude/statusline-herdr.sh")).mode & 0o100);
   assert.doesNotMatch(r.text, /not on your PATH/);
 });
 
@@ -77,7 +77,7 @@ test("without the PRs piece there is no config.json and no herdr-prs link", asyn
   assert.equal((await kit(w, ["--yes"])).code, 0);
   assert.ok(!fs.existsSync(path.join(w.home, "mods/prs")));
   assert.ok(!fs.existsSync(path.join(w.links, "herdr-prs")));
-  assert.ok(!fs.existsSync(path.join(w.state, "0.1.0/prs")));
+  assert.ok(!fs.existsSync(path.join(w.state, `${VERSION}/prs`)));
   assert.ok(fs.existsSync(path.join(w.links, "herdr-status")));
 });
 
@@ -101,7 +101,7 @@ test("doctor names a missing or foreign link and a changed tool file", async () 
   fs.rmSync(path.join(w.links, "herdr-show"));
   fs.rmSync(path.join(w.links, "herdr-status"));
   fs.symlinkSync("/elsewhere", path.join(w.links, "herdr-status"));
-  fs.appendFileSync(path.join(w.state, "0.1.0/bin/herdr-prs"), "# x\n");
+  fs.appendFileSync(path.join(w.state, `${VERSION}/bin/herdr-prs`), "# x\n");
   const d = await kit(w, ["doctor"]);
   assert.equal(d.code, 1);
   assert.match(d.text, /missing link: .*herdr-show/);

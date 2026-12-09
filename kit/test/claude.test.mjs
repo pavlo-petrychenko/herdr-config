@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { hashFile } from "../util.mjs";
-import { kit, readJson, world } from "./helpers.mjs";
+import { VERSION, kit, readJson, world } from "./helpers.mjs";
 
 const PROGRAMS = ["python3", "git", "gh", "claude", "jq"];
 const settings = (w) => path.join(w.claude, "settings.json");
@@ -224,7 +224,7 @@ test("SessionStart: the installed hook gives the agent the herdr-status instruct
 test("hook files stay as the kit wrote them (doctor sees a changed hook script)", async () => {
   const w = world({ programs: PROGRAMS });
   assert.equal((await kit(w, ["--yes"])).code, 0);
-  const f = path.join(w.state, "0.1.0/claude/hooks/herdr-status.mjs");
+  const f = path.join(w.state, `${VERSION}/claude/hooks/herdr-status.mjs`);
   assert.equal(hashFile(f), manifestOf(w).tools.files["claude/hooks/herdr-status.mjs"]);
   fs.appendFileSync(f, "// x\n");
   assert.match((await kit(w, ["doctor"])).text, /changed: .*herdr-status.mjs/);

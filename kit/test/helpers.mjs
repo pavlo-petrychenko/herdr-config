@@ -10,6 +10,8 @@ import { hashFile, walk, which } from "../util.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const FAKE_PATCH = path.join(here, "fake", "patch.py");
 export const STUBS = path.join(here, "fake", "stack");
+/** The kit's own version, from package.json: tests must not pin it. */
+export const VERSION = JSON.parse(fs.readFileSync(path.join(here, "..", "..", "package.json"), "utf8")).version;
 export const REPOS = ["agent-plan-review", "orch", "cc-memory", "claude-config"];
 export const srcEnv = (dirs = {}) => Object.fromEntries(REPOS.map((r) => [`HERDR_KIT_SRC_${r.toUpperCase().replace(/-/g, "_")}`, dirs[r] ?? path.join(STUBS, r)]));
 

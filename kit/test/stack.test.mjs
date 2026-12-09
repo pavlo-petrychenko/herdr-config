@@ -9,7 +9,7 @@ import { main } from "../cli.mjs";
 import { compareVersions, guardHome, scriptArgs, sourceOf } from "../repos.mjs";
 import { keepPrevious, loadState, moved, restorePrevious } from "../state.mjs";
 import { makeUi } from "../ui.mjs";
-import { assertThrowaway, kit, readJson, snapshot, world } from "./helpers.mjs";
+import { VERSION, assertThrowaway, kit, readJson, snapshot, world } from "./helpers.mjs";
 
 const V1 = { "agent-plan-review": "v0.1.0", orch: "v0.1.0", "cc-memory": "v0.1.0", "claude-config": "v0.1.0" };
 const V2 = { ...V1, orch: "v0.2.0" };
@@ -178,22 +178,22 @@ test("a mod whose herdr-app check fails after an update goes back to its previou
   m.herdr.files["mods/viewbar/old.js"] = (await import("../util.mjs")).hashFile(old);
   fs.writeFileSync(mf, JSON.stringify(m));
   fs.writeFileSync(path.join(w.fakeState, "check-fail"), "viewbar");
-  const r = await kit(w, ["update", "--yes"], { version: "0.2.0" });
+  const r = await kit(w, ["update", "--yes"], { version: "9.0.0" });
   assert.equal(r.code, 1, r.text);
   assert.match(r.text, /herdr-app check failed for viewbar; the previous version of viewbar is back/);
   assert.ok(fs.existsSync(old), "the file the new version removed is back");
-  assert.equal(stateOf(w).pieces.viewbar.version, "0.1.0");
-  assert.equal(stateOf(w).pieces.core.version, "0.2.0");
+  assert.equal(stateOf(w).pieces.viewbar.version, VERSION);
+  assert.equal(stateOf(w).pieces.core.version, "9.0.0");
 });
 
 test("status prints one line per piece: installed, pinned, latest", async () => {
   const w = world();
   assert.equal((await kit(w, ["--yes", "--pieces", "core,plan"], { stack: V1 })).code, 0);
-  const latest = { repo: (r) => (r === "agent-plan-review" ? "v0.3.0" : null), kit: () => "0.1.0" };
+  const latest = { repo: (r) => (r === "agent-plan-review" ? "v0.3.0" : null), kit: () => VERSION };
   const s = await kit(w, ["status"], { stack: V2, latest });
   assert.equal(s.code, 0, s.text);
   const line = (id) => s.text.split("\n").find((l) => l.slice(2).startsWith(`${id} `));
-  assert.match(line("core"), /^✓ core +0.1.0 +0.1.0 +0.1.0/);
+  assert.match(line("core"), new RegExp(`^✓ core +${VERSION} +${VERSION} +${VERSION}`));
   assert.match(line("plan"), /^↑ plan +v0.1.0 +v0.1.0 +v0.3.0 +newer tag/);
   assert.match(line("orch"), /^· orch +- +v0.2.0 +\? +not installed/);
   // A pinned version the person does not have yet: status says to update, and exits 1.
