@@ -1,0 +1,23 @@
+# Before a release: install the pinned stack (kit/stack.json) on macOS, as a dry run.
+# Each repo's install.sh is downloaded at its pinned tag and run with --dry-run --yes.
+name: stack
+on:
+  push:
+    tags: ["v*"]
+    paths-ignore: []
+  pull_request:
+    paths: ["kit/**", "scripts/stack-check.sh", ".github/workflows/stack.yml", "package.json"]
+  workflow_dispatch:
+jobs:
+  stack:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: oven-sh/setup-bun@v2
+      - name: Kit tests
+        run: node --test kit/test/
+      - name: Dry run of the pinned stack
+        run: bash scripts/stack-check.sh
