@@ -1,0 +1,43 @@
+$ npx herdr-kit doctor
+╭─────────────────────────╮
+│ herdr-kit 0.1.0: doctor │
+╰─────────────────────────╯
+
+1. Herdr
+  ✓ Herdr 0.1.14, home ~/home, window open
+
+2. Programs
+  ✓ Node 20+
+  ✓ git
+  ✓ Python 3
+  ✓ GitHub CLI, logged in
+  ✓ Claude Code
+  ✓ npm
+  ✓ bun
+  ✓ jq
+  ✓ curl
+
+3. Pieces
+  Plan review (plan, v0.1.0)
+    ✓ agent-plan-review recorded its install
+    ✓ agent-plan-review runs
+    ✓ MCP server agent-plan-review registered
+    ✓ plan-review server can start (not running now; it starts with the first plan)
+  Orchestrator (orch, v0.1.0)
+    ✓ orch recorded its install
+    ✓ orch runs
+    ✓ MCP server orch registered
+    ✓ orchd answers orch ping
+  Memory (memory, v0.1.0)
+    ✓ cc-memory recorded its install
+    ✓ memory runs
+  Owner's Claude config (claude-config, v0.1.0)
+    ✓ claude-config recorded its install
+
+4. Installed files
+  · Version 0.1.0, pieces: core, viewbar, prs, repo-worktree, file-viewer, statuses, plan, orch, memory, claude-config
+  ✓ Herdr mods present: space-groups, agent-queue, agent-usage, viewbar, prs, repo-worktree, file-viewer, spaces-flat
+  ! ~/links is not on your PATH, so agents cannot run herdr-status and the others by name. Add this line to your shell profile: export PATH="~/links:$PATH"
+  ✓ All files are as the kit put them.
+
+  ✓ Healthy.

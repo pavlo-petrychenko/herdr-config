@@ -1,0 +1,60 @@
+$ npx herdr-kit --yes --pieces claude-config
+╭─────────────────────────────────────────────────────────────╮
+│ herdr-kit 0.1.0                                             │
+│ Herdr, plan review, orchestrator and memory, in one command │
+╰─────────────────────────────────────────────────────────────╯
+
+1. Herdr
+  ✓ Herdr 0.1.14, home ~/home, window open
+
+2. Programs
+  ✓ Node 20+
+  ✓ git
+  ✓ Python 3
+  ✓ GitHub CLI, logged in
+  ✓ Claude Code
+  ✓ npm
+  ✓ bun
+  ✓ jq
+  ✓ curl
+
+3. Pieces
+   1. [x] Owner's Claude config (claude-config): the herdr-kit author's own agents, skills and settings, merged into ~/.claude (optional)
+
+4. Questions
+  · None (--yes: defaults and flags).
+
+5. What will change
+  Flat sidebar (core)
+    + build ~/home/mods/spaces-flat/ and ~/home/layouts/main-flat.json from your Herdr 0.1.14
+  PRs view (prs)
+    + copy bin/herdr-prs, prs to ~/kit-state/0.1.0/
+    + link ~/links/herdr-prs -> ~/kit-state/current/bin/herdr-prs
+  File viewer (file-viewer)
+    + copy bin/herdr-show to ~/kit-state/0.1.0/
+    + link ~/links/herdr-show -> ~/kit-state/current/bin/herdr-show
+  Agent statuses (statuses)
+    + copy bin/herdr-status, claude/hooks/herdr-status.mjs, claude/statusline-herdr.sh to ~/kit-state/0.1.0/
+    + link ~/links/herdr-status -> ~/kit-state/current/bin/herdr-status
+  Owner's Claude config (claude-config)
+    + run claude-config install.sh --yes --ref v0.1.0
+      from local checkout <herdr-kit>/kit/test/fake/stack/claude-config
+  ! ~/links is not on your PATH (the end of this run says what to add).
+
+6. Installing
+  ✓ Owner's Claude config: claude-config v0.1.0 (stub-cl)
+  ✓ Herdr mods, tools and hooks (core, viewbar, prs, repo-worktree, file-viewer, statuses)
+    ~/links is not on your PATH, so agents cannot run herdr-status and the others by name. Add this line to your shell profile: export PATH="~/links:$PATH"
+  · State: ~/.herdr-kit/state.json
+
+╭─ Done ─────────────────────────────────────────────────────────╮
+│ Open Herdr (herdr.dev).                                        │
+│ The orch layout: cmd-shift-l, then pick orch.                  │
+│ Plans: ask an agent for a plan; it opens for review.           │
+│ Restart running Claude Code sessions (new hooks).              │
+│ Memory: memory workspace add <name> --match <dir> --kb <vault> │
+│ Add to your shell profile: export PATH="~/.local/bin:$PATH"    │
+│ Check: npx herdr-kit status, npx herdr-kit doctor              │
+│ Update: npx herdr-kit@latest update                            │
+│ Undo: npx herdr-kit uninstall                                  │
+╰────────────────────────────────────────────────────────────────╯

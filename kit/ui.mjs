@@ -19,9 +19,10 @@ export function makeUi({ out, tty = false, env = {}, stream = process.stdout }) 
   const ui = {
     c, color, tty, out,
     line: (s = "") => out(s),
-    ok: (s) => out(`  ${c.green("✓")} ${s}`),
-    warn: (s) => out(`  ${c.yellow("!")} ${s}`),
-    fail: (s) => out(`  ${c.red("✗")} ${s}`),
+    /** depth 2: a line under a piece's name. */
+    ok: (s, depth = 1) => out(`${"  ".repeat(depth)}${c.green("✓")} ${s}`),
+    warn: (s, depth = 1) => out(`${"  ".repeat(depth)}${c.yellow("!")} ${s}`),
+    fail: (s, depth = 1) => out(`${"  ".repeat(depth)}${c.red("✗")} ${s}`),
     info: (s) => out(`  ${c.dim("·")} ${s}`),
     sub: (s) => out(`    ${c.dim(s)}`),
     /** "herdr-kit 0.2.0" in a box, with a second line under it. */

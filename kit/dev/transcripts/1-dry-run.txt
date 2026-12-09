@@ -1,0 +1,89 @@
+$ npx herdr-kit --yes --no-launchd --name Ann --dry-run
+╭─────────────────────────────────────────────────────────────╮
+│ herdr-kit 0.1.0                                             │
+│ Herdr, plan review, orchestrator and memory, in one command │
+╰─────────────────────────────────────────────────────────────╯
+
+1. Herdr
+  ✓ Herdr 0.1.14, home ~/home, window open
+
+2. Programs
+  ✓ Node 20+
+  ✓ git
+  ✓ Python 3
+  ✓ GitHub CLI, logged in
+  ✓ Claude Code
+  ✓ npm
+  ✓ bun
+  ✓ jq
+  ✓ curl
+
+3. Pieces
+   1. [x] Flat sidebar (core): spaces-flat sidebar with groups, the agent queue, the usage bar, the main-flat layout
+   2. [x] View bar (viewbar): Agent / Plan / PRs bar under the tabs, and the hotkeys map
+   3. [x] PRs view (prs): the pull requests of the agent in the focused tab, and the herdr-prs tool (opened from the view bar)
+   4. [x] Worktrees popup (repo-worktree): make, open and remove git worktrees (cmd-shift-n)
+   5. [x] File viewer (file-viewer): a read-only viewer pane for files an agent shows you
+   6. [x] Agent statuses (statuses): Claude Code hooks and the herdr-status tool, so the queue and the PRs view know what each agent needs
+   7. [x] Plan review (plan): agent-plan-review: plans reviewed in your browser and inside Herdr, its MCP server and hooks
+   8. [x] Orchestrator (orch): orch: runs agents for you, its Herdr mod and layout, MCP server, hooks and the orchd service
+   9. [x] Memory (memory): cc-memory: a knowledge base vault and worklogs for your agents, per workspace
+  10. [ ] Owner's Claude config (claude-config): the herdr-kit author's own agents, skills and settings, merged into ~/.claude (optional). Optional: off unless you pick it
+
+4. Questions
+  · None (--yes: defaults and flags).
+
+5. What would change (dry run)
+  Flat sidebar (core)
+    + write ~/home/mods/space-groups/ (5 files)
+    + write ~/home/mods/agent-queue/ (7 files)
+    + write ~/home/mods/agent-usage/ (5 files)
+    + build ~/home/mods/spaces-flat/ and ~/home/layouts/main-flat.json from your Herdr 0.1.14
+    + write ~/home/space-groups.json (starter config)
+  View bar (viewbar)
+    + write ~/home/mods/viewbar/ (15 files)
+    + keys.json: add cmd-shift-r -> viewbar.flip (in "global")
+    + keys.json: add cmd-shift-g -> viewbar.prs (in "global")
+    + keys.json: add cmd-w -> viewbar.close (in "layout:main-flat")
+  PRs view (prs)
+    + write ~/home/mods/prs/ (47 files)
+    + write ~/home/mods/prs/config.json (the path of herdr-prs)
+    + copy bin/herdr-prs, prs to ~/kit-state/0.1.0/
+    + link ~/links/herdr-prs -> ~/kit-state/current/bin/herdr-prs
+  Worktrees popup (repo-worktree)
+    + write ~/home/mods/repo-worktree/ (16 files)
+    + write ~/home/repo-worktree.json (starter config)
+    + keys.json: add cmd-shift-n -> mod.open:repo-worktree (in "global")
+  File viewer (file-viewer)
+    + write ~/home/mods/file-viewer/ (7 files)
+    + copy bin/herdr-show to ~/kit-state/0.1.0/
+    + link ~/links/herdr-show -> ~/kit-state/current/bin/herdr-show
+  Agent statuses (statuses)
+    + copy bin/herdr-status, claude/hooks/herdr-status.mjs, claude/statusline-herdr.sh to ~/kit-state/0.1.0/
+    + link ~/links/herdr-status -> ~/kit-state/current/bin/herdr-status
+    + ~/claude/settings.json: add 8 hooks (SessionStart, SessionEnd, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Stop); your other hooks stay; a backup first
+    + set the Herdr status line (your plan's limits; feeds the usage bar)
+  Plan review (plan)
+    + keys.json: add cmd-w -> plan-review.back (in "mod:plan-review")
+    + run agent-plan-review install.sh --yes --ref v0.1.0
+      from local checkout <herdr-kit>/kit/test/fake/stack/agent-plan-review
+      │ · would clone agent-plan-review at v0.1.0 to ~/.local/share/agent-plan-review
+      │ · would link ~/.local/bin/agent-plan-review
+      │ · would run claude mcp add --scope user agent-plan-review
+  Orchestrator (orch)
+    + run orch install.sh --yes --ref v0.1.0 --name Ann --no-launchd
+      from local checkout <herdr-kit>/kit/test/fake/stack/orch
+      │ · would clone orch at v0.1.0 to ~/.local/share/orch
+      │ · would link ~/.local/bin/orch
+      │ · would run claude mcp add --scope user orch
+  Memory (memory)
+    + run cc-memory install.sh --yes --ref v0.1.0
+      from local checkout <herdr-kit>/kit/test/fake/stack/cc-memory
+      │ · would clone cc-memory at v0.1.0 to ~/.local/share/cc-memory
+      │ · would link ~/.local/bin/memory
+  · keys.json gets a backup first (keys.json.herdr-kit-<time>.bak).
+  · Herdr adds its new default shortcuts only to a keys.json nobody edited. After this,
+  · new Herdr shortcuts must be added to keys.json by hand.
+  ! ~/links is not on your PATH (the end of this run says what to add).
+
+  ✓ Dry run: nothing was changed.

@@ -1,0 +1,17 @@
+$ npx herdr-kit uninstall --yes
+╭────────────────────────────╮
+│ herdr-kit 0.1.0: uninstall │
+╰────────────────────────────╯
+  · This takes out the pieces core, viewbar, prs, repo-worktree, file-viewer, statuses from ~/home and puts keys.json back.
+  · It also takes the Herdr hooks out of ~/claude/settings.json (your other hooks stay).
+  · Owner's Claude config: runs claude-config install.sh --uninstall
+  · Memory: runs cc-memory install.sh --uninstall
+  · Orchestrator: runs orch install.sh --uninstall
+  · Plan review: runs agent-plan-review install.sh --uninstall
+  · The data the mods wrote (data/agent-status, data/prs, ...) stays; --purge deletes it.
+  ✓ Owner's Claude config: removed
+  ✓ Memory: removed
+  ✓ Orchestrator: removed
+  ✓ Plan review: removed
+  ✓ Herdr shows the main layout.
+Done.

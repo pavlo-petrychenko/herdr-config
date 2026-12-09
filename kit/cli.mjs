@@ -126,7 +126,8 @@ export async function main(argv, io = {}) {
       kitDir: st.resolveKitDir(flags.kitDir, env),
       stack: io.stack ?? st.loadStack(env),
       pkgDir: PKG_DIR,
-      patchScript: io.patchScript ?? path.join(PKG_DIR, "spaces-flat-patch.py"),
+      // HERDR_KIT_PATCH_SCRIPT: the kit's end-to-end test runs a fake patch on its fake Herdr.
+      patchScript: io.patchScript ?? ((env.HERDR_KIT_TEST === "1" && env.HERDR_KIT_PATCH_SCRIPT) || path.join(PKG_DIR, "spaces-flat-patch.py")),
       env, out, ui, ask, askSecret, yes: flags.yes, flags,
       latest: io.latest ?? { repo: (r) => repos.latestTag(env, r), kit: () => repos.latestKit(env) },
       version: io.version ?? readJson(path.join(PKG_DIR, "package.json"), {}).version ?? "0.0.0",
@@ -254,7 +255,7 @@ async function repoQuestions(ctx, ids) {
 }
 
 /** Step 5: what will change, grouped by piece. */
-async function describe(ctx, ids, p, found, tp, cp, answers) {
+async function describe(ctx, ids, p, found, tp, cp, answers, newRepos) {
   const { ui } = ctx;
   ui.section(5, ctx.flags.dryRun ? "What would change (dry run)" : "What will change");
   const home = tilde(ctx.home, ctx.env.HOME);
@@ -285,7 +286,7 @@ async function describe(ctx, ids, p, found, tp, cp, answers) {
     const keys = keyOf(id);
     for (const k of p.keys.add) if (keys.has(`${k.section} ${k.key}`)) lines.push(`keys.json: add ${k.key} -> ${formatAction(k.action)} (in "${k.section}")`);
     for (const k of p.keys.clashes) if (keys.has(`${k.section} ${k.key}`)) lines.push(`keys.json: clash: ${k.key} in "${k.section}" is yours (${formatAction(k.theirs)}); the kit wants ${formatAction(k.action)}. Default: keep yours.`);
-    if (piece.repo) {
+    if (piece.repo && newRepos.includes(id)) {
       const tag = pinned(ctx, id);
       const src = repos.sourceOf(ctx.env, piece.repo, tag);
       lines.push(`run ${piece.repo} install.sh --yes --ref ${tag}${repos.pieceFlags(ctx, id, answers).filter((f) => f !== answers.telegramToken).map((f) => ` ${f}`).join("")}`);
@@ -296,7 +297,7 @@ async function describe(ctx, ids, p, found, tp, cp, answers) {
     any = true;
     ui.line(`  ${ui.c.bold(piece.title)} ${ui.c.dim(`(${id})`)}`);
     for (const l of lines) ui.line(typeof l === "string" ? `    ${ui.c.cyan("+")} ${l}` : `      ${ui.c.dim(l.note)}`);
-    if (piece.repo && ctx.flags.dryRun) {
+    if (piece.repo && newRepos.includes(id) && ctx.flags.dryRun) {
       const r = await repos.runInstall(ctx, id, { ref: pinned(ctx, id), dryRun: true, answers });
       for (const l of repos.scriptLines(r)) ui.line(`      ${ui.c.dim("│")} ${l}`);
       if (r.code !== 0) ui.fail(`${piece.repo} dry run failed: ${repos.lastLine(r)}`);
@@ -410,7 +411,7 @@ async function setup(ctx) {
   }
   const newRepos = added.filter(repos.isRepoPiece);
   const modIds = ids.filter((id) => !repos.isRepoPiece(id) || byId(id).herdr);
-  await describe(ctx, [...new Set([...modIds, ...newRepos])], p, r.found, tp, cp, answers);
+  await describe(ctx, PIECES.map((x) => x.id).filter((id) => modIds.includes(id) || newRepos.includes(id)), p, r.found, tp, cp, answers, newRepos);
   if (ctx.flags.dryRun) { ui.line(""); ui.ok("Dry run: nothing was changed."); return 0; }
   if (!ctx.yes) {
     for (const k of p.keys.clashes) {
@@ -639,9 +640,9 @@ async function doctor(ctx) {
   for (const id of PIECES.map((p) => p.id).filter((x) => state.pieces[x] && repos.isRepoPiece(x))) {
     ui.line(`  ${ui.c.bold(byId(id).title)} ${ui.c.dim(`(${id}, ${state.pieces[id].version})`)}`);
     for (const c of await repos.health(ctx, id)) {
-      if (c.ok) ui.ok(c.label);
-      else if (c.soft) ui.warn(`${c.label}: ${c.why}`);
-      else { ui.fail(`${c.label}: ${c.why}`); problems++; }
+      if (c.ok) ui.ok(c.label, 2);
+      else if (c.soft) ui.warn(`${c.label}: ${c.why}`, 2);
+      else { ui.fail(`${c.label}: ${c.why}`, 2); problems++; }
     }
   }
   ui.section(4, "Installed files");

@@ -1,0 +1,39 @@
+$ npx herdr-kit update --yes
+╭─────────────────────────────────────╮
+│ herdr-kit 0.1.0: update             │
+│ Only the pieces whose version moved │
+╰─────────────────────────────────────╯
+
+1. Herdr
+  ✓ Herdr 0.1.14, home ~/home, window open
+
+2. Programs
+  ✓ Node 20+
+  ✓ git
+  ✓ Python 3
+  ✓ GitHub CLI, logged in
+  ✓ Claude Code
+  ✓ npm
+  ✓ bun
+  ✓ jq
+  ✓ curl
+
+3. Versions
+  ✓ Flat sidebar (core): 0.1.0, up to date
+  ✓ View bar (viewbar): 0.1.0, up to date
+  ✓ PRs view (prs): 0.1.0, up to date
+  ✓ Worktrees popup (repo-worktree): 0.1.0, up to date
+  ✓ File viewer (file-viewer): 0.1.0, up to date
+  ✓ Agent statuses (statuses): 0.1.0, up to date
+  ✓ Plan review (plan): v0.1.0, up to date
+  · Orchestrator (orch): v0.1.0 → v0.2.0
+  ✓ Memory (memory): v0.1.0, up to date
+  ✓ Owner's Claude config (claude-config): v0.1.0, up to date
+
+4. Updating
+  ✓ Orchestrator: orch v0.1.0 → v0.2.0
+
+╭─ Updated ───────────────────────────────────────────────╮
+│ Restart running Claude Code sessions to load new hooks. │
+│ Check: npx herdr-kit doctor                             │
+╰─────────────────────────────────────────────────────────╯
